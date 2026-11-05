@@ -315,7 +315,7 @@ _message_after_copy: |
   placeholder sections. Details: README.md and docs/authoring.md.
 
 _message_after_update: |
-  {{ project_title }} updated to {{ _copier_conf.version }}.
+  {{ project_title }} updated.
   Review the diff, then run `mise all` (test + lint + format + skills-validate).
   If new dev-features appeared in .config/mise/data/*.csv, review them and run
   `mise run add-skills` / `mise run add-mcp-servers`.
