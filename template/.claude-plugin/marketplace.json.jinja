@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "{{ project_slug }}",
+  "owner": {
+    "name": "{{ author }}",
+    "email": "{{ author_email }}"
+  },
+  "metadata": {
+    "description": {{ description|tojson }}
+  },
+  "plugins": [
+{% for skill in skills %}    {
+      "name": "{{ skill.name }}",
+      "description": {{ skill.description|tojson }},
+      "source": "./",
+      "strict": false,
+      "skills": ["./skills/{{ skill.name }}"]
+    }{{ "," if not loop.last }}
+{% endfor %}  ]
+}

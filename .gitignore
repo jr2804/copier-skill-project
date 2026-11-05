@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+dist/
+site/
+.DS_Store
+.copier-render-*/

@@ -1,0 +1,29 @@
+{
+  "skill": "{{ skill.name }}",
+  "cases": [
+    {
+      "id": "should-trigger",
+      "prompt": "TODO(skill): a prompt that should activate this skill",
+      "expect": {
+        "activates": true,
+        "notes": "TODO(skill): what a good answer contains"
+      }
+    },
+    {
+      "id": "should-not-trigger",
+      "prompt": "TODO(skill): a nearby prompt that belongs to another skill or to plain conversation",
+      "expect": {
+        "activates": false,
+        "notes": "TODO(skill): why this one is out of scope"
+      }
+    },
+    {
+      "id": "hard-case",
+      "prompt": "TODO(skill): an ambiguous prompt that still needs a correct answer",
+      "expect": {
+        "activates": true,
+        "notes": "TODO(skill): the specific trap and the right way out of it"
+      }
+    }
+  ]
+}

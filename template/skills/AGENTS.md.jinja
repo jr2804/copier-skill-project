@@ -1,0 +1,36 @@
+# Skill authoring rules (for agents)
+
+Every directory here is one published skill: `skills/<name>/SKILL.md` plus
+whatever it needs (`scripts/`, `references/`, `assets/`, `evals/`).
+
+## Non-negotiables
+
+- `name` in the frontmatter equals the directory name: lowercase, digits and
+  single dashes, at most 64 characters.
+- Frontmatter uses the portable fields only: `name`, `description`, `license`,
+  `allowed-tools`, `compatibility`, `metadata`. Anything else (for example
+  Claude Code's `argument-hint`, `model`, `when_to_use`) breaks other clients.
+- `description` says what the skill does **and** when to use it — it is the only
+  text an agent sees before loading the skill.
+- Keep `SKILL.md` under 500 lines. Move detail into `references/` and link it
+  once, one level deep.
+- No top-level `version:` key. Use `metadata.version` or the repository tag.
+
+## Skills are portable
+
+A skill directory is copied out of this repository into another agent's home.
+Nothing under `skills/` may import {{ package_slug }}, read repository config, or
+assume the project virtualenv exists.
+
+- Python scripts: PEP 723 inline metadata + `uv run`, standard library first.
+- Bundled assets stay small; installed skills are capped at 25 MiB / 1000 files.
+- `evals/` is repository-only and never shipped in the archives.
+
+## Workflow
+
+1. Copy an existing skill directory to `skills/<new-name>/` and rewrite its
+   `SKILL.md`, scripts and evals. Never leave two skills sharing a name.
+2. Write the instructions, then the scripts, then the evals.
+3. `mise run skills-validate` — fix every error, prefer zero warnings.
+4. `mise run test`, then `mise run skills-bundle` and inspect the archive.
+5. Update the skill's page under `docs/skills/` and the table in `README.md`.

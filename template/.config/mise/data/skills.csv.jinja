@@ -1,0 +1,6 @@
+{% set groups = feature_groups.split(',') | map('trim') | reject('equalto', '') | list -%}
+{% set skills = read_csv("data/skills.csv") -%}
+enabled,category,repo,skill
+{% for row in skills -%}
+{{ '1' if row.category in groups else '0' }},{{ row.category|csv_quote }},{{ row.repo|csv_quote }},{{ row.skill|csv_quote }}
+{% endfor -%}

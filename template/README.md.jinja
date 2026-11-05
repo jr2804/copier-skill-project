@@ -1,0 +1,193 @@
+# {{ project_title }}
+
+> {{ description }}
+
+<p align="center">
+  <a href="#"><img alt="Python {{ python_version }}+" src="https://img.shields.io/badge/python-{{ python_version }}%2B-3776ab?logo=python"></a>
+{%- if license != 'None' %}
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-{{ license | replace('-', '--') }}-green.svg"></a>
+{%- endif %}
+{%- if include_github_actions and repo_url %}
+  <a href="{{ repo_url }}/actions"><img alt="CI" src="{{ repo_url }}/actions/workflows/ci.yml/badge.svg"></a>
+{%- endif %}
+{%- if repo_url %}
+  <a href="https://skills.sh/b/{{ repo_url|repo_slug }}"><img alt="skills.sh" src="https://skills.sh/b/{{ repo_url|repo_slug }}"></a>
+{%- endif %}
+</p>
+
+---
+
+## Skills
+{% for skill in skills %}
+### {{ skill.title }}
+
+{{ skill.description }}
+
+- Source: [`skills/{{ skill.name }}/SKILL.md`](skills/{{ skill.name }}/SKILL.md)
+- Install: `npx skills add {{ repo_url|repo_slug if repo_url else '<owner>/' ~ project_slug }} --skill {{ skill.name }}`
+{% endfor %}
+## Install
+
+```bash
+{%- if repo_url %}
+# Install every skill from this repository
+npx skills add {{ repo_url|repo_slug }}
+
+# Install one skill
+npx skills add {{ repo_url|repo_slug }} --skill {{ skills[0].name }}
+{%- else %}
+# Once the repository is public
+npx skills add <owner>/{{ project_slug }}
+{%- endif %}
+```
+
+{%- if include_plugin_manifest %}
+
+As a Claude Code plugin:
+
+```bash
+/plugin marketplace add {{ repo_url|repo_slug if repo_url else '<owner>/' ~ project_slug }}
+/plugin install {{ skills[0].name }}@{{ project_slug }}
+```
+{% endif %}
+Archives built by `mise run skills-bundle` can be installed directly with
+`claude --plugin-url dist/<skill>-<version>.zip`.
+
+## Quick Start
+
+```bash
+{%- if repo_url %}
+git clone {{ repo_url }}.git
+cd {{ project_slug }}
+{%- endif %}
+mise dev              # install Python dependencies (uv sync --dev)
+mise run skills-validate
+{%- if include_quality_tasks %}
+mise test
+{%- else %}
+uv run pytest
+{%- endif %}
+```
+
+## Authoring
+
+Each skill is one directory: `SKILL.md` plus optional `scripts/`,
+`references/`, `assets/` and `evals/`. Skills stay portable — scripts carry
+PEP 723 inline metadata and never import the repository package.
+
+- Format rules and checklist: [`docs/authoring.md`]({% if enable_docs %}docs/authoring.md{% else %}AGENTS.md{% endif %})
+- Per-skill rules for agents: [`skills/AGENTS.md`](skills/AGENTS.md)
+- Publishing and versioning: [`docs/publishing.md`]({% if enable_docs %}docs/publishing.md{% else %}README.md#publishing{% endif %})
+
+The repository package (`{{ package_slug }}`) holds the tooling around the
+skills: frontmatter validation, link checks, and archive bundling.
+
+## Tasks
+
+| Task | What it does |
+|------|--------------|
+| `mise dev` | install dependencies |
+{%- if include_quality_tasks %}
+| `mise test` | pytest with a 100% coverage gate |
+{%- endif %}
+| `mise run skills-validate` | validate every `SKILL.md` (frontmatter, links, scripts) |
+| `mise run skills-validate-strict` | same, failing on warnings (CI) |
+| `mise run skills-bundle` | build `dist/<skill>-<version>.zip` archives |
+{%- if include_lint_tasks %}
+| `mise lint` | ruff + ty + codespell |
+{%- endif %}
+{%- if include_format_tasks %}
+| `mise format` | ruff format + import sorting |
+{%- endif %}
+{%- if include_quality_tasks %}
+| `mise all` | test + lint + format + docs in one pass |
+{%- endif %}
+{%- if enable_docs %}
+| `mise docs-serve` | live documentation preview |
+{%- endif %}
+
+{%- if enable_cli %}
+
+## CLI
+
+```bash
+uv run {{ project_slug }} list-skills                 # one line per skill
+uv run {{ project_slug }} validate-skills --strict    # CI-grade validation
+uv run {{ project_slug }} bundle-skills -d dist       # build archives
+uv run {{ project_slug }} --version
+```
+
+| Environment Variable | Description |
+|----------------------|-------------|
+| `{{ package_slug | upper }}_ROOT` | repository root to inspect |
+| `{{ package_slug | upper }}_STRICT` | treat validation warnings as errors |
+| `{{ package_slug | upper }}_DESTINATION` | output directory for bundles |
+
+{%- endif %}
+
+## Project Structure
+
+```text
+{{ project_slug }}/
+├── skills/                     # published skills, one directory each
+│   ├── AGENTS.md               # authoring rules for agents
+│   └── <skill>/
+│       ├── SKILL.md
+│       ├── scripts/            # portable PEP 723 scripts
+{%- if include_evals %}
+│       └── evals/              # trigger and behaviour cases
+{%- endif %}
+├── scripts/                    # validate_skills.py, bundle_skills.py
+{%- if include_plugin_manifest %}
+├── .claude-plugin/             # plugin + marketplace manifests
+{%- endif %}
+{%- if enable_docs %}
+├── docs/                       # Zensical documentation
+{%- endif %}
+{%- if layout == 'src' %}
+├── src/{{ package_slug }}/     # repository tooling package
+{%- else %}
+├── {{ package_slug }}/         # repository tooling package
+{%- endif %}
+├── tests/
+├── .config/mise/               # task definitions
+{%- if include_github_actions %}
+├── .github/workflows/          # CI + release workflows
+{%- endif %}
+├── .copier-answers.yml         # template version tracking
+└── pyproject.toml
+```
+
+## Tech Stack
+
+| Layer | Tool | Purpose |
+|-------|------|---------|
+| Skills format | [Agent Skills](https://agentskills.io/specification) | portable `SKILL.md` + resources |
+| Package manager | [uv](https://docs.astral.sh/uv/) | fast installs, deterministic lockfile |
+| Task runner | [mise](https://mise.jdx.dev/) | task graph, tool versions |
+| Linter + formatter | [ruff](https://docs.astral.sh/ruff/) | single-binary code quality |
+| Type checker | [ty](https://github.com/google/ty) | strict type checking |
+| Testing | [pytest](https://pytest.org/) | 100% coverage gate |
+{%- if enable_cli %}
+| CLI | [Cyclopts](https://cyclopts.readthedocs.io/) | typed commands + completion |
+{%- endif %}
+| Spell check | [codespell](https://github.com/codespell-project/codespell) | code and doc spelling |
+{%- if enable_docs %}
+| Documentation | [Zensical](https://github.com/zensical/zensical) | docs site with API reference |
+{%- endif %}
+| Versioning | [uv-dynamic-versioning](https://github.com/ninoseki/uv-dynamic-versioning) | git tag based versions |
+| Hooks | [pre-commit](https://pre-commit.com/) | automated quality gate |
+{%- if include_github_actions %}
+| CI/CD | GitHub Actions | test matrix + releases |
+{%- endif %}
+
+{%- if license != 'None' %}
+
+## License
+
+{{ license }} — see [LICENSE](LICENSE) for details.
+{%- endif %}
+
+---
+
+Generated from [copier-skill-project](https://codeberg.org/jr2804/copier-uv-plus).

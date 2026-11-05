@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "{{ project_slug }}",
+  "description": {{ description|tojson }},
+  "author": {
+    "name": "{{ author }}",
+    "email": "{{ author_email }}"
+  },
+  {% if repo_url %}"repository": "{{ repo_url }}",
+  "homepage": "{{ repo_url }}",
+  {% endif %}"license": "{{ license }}",
+  "keywords": {{ (skills | map(attribute='name') | list) | tojson }}
+}

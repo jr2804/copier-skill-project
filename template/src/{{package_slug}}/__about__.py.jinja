@@ -1,0 +1,17 @@
+"""Version information for {{ project_title }}."""
+
+from __future__ import annotations
+
+from importlib.metadata import PackageNotFoundError, version
+
+__title__ = "{{ package_slug }}"
+__description__ = "{{ description }}"
+__author__ = "{{ author }}"
+__email__ = "{{ author_email }}"
+__license__ = "{{ license }}"
+__copyright__ = "Copyright {{ current_year }}, {{ author }}"
+
+try:
+    __version__ = version("{{ project_slug }}")
+except PackageNotFoundError:  # pragma: no cover - installed packages always have metadata
+    __version__ = "0.0.0"  # Fallback for development mode

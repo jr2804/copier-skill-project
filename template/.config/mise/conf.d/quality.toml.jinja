@@ -1,0 +1,29 @@
+[tasks.test]
+description = "Run tests with coverage"
+run = "uv run pytest --cov={{ package_slug }} --cov-report=html --cov-report=xml"
+sources = ["src/**/*.py", "tests/**/*.py"]
+outputs = ["htmlcov/", ".coverage"]
+
+[tasks.all]
+description = "Run all quality checks"
+depends = [
+  "skills-validate",
+{%- if include_quality_tasks %}
+  "test",
+{%- endif %}
+{%- if include_lint_tasks %}
+  "lint",
+  "spell",
+{%- endif %}
+{%- if include_format_tasks %}
+  "format",
+  "format-md",
+{%- endif %}
+{%- if enable_docs %}
+  "docs",
+{%- endif %}
+]
+
+[tasks.clean]
+description = "Clean build artifacts"
+run = ["rm -rf build dist *.egg-info .pytest_cache .coverage htmlcov docs/_build"]

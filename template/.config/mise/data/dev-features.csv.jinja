@@ -1,0 +1,6 @@
+{% set groups = feature_groups.split(',') | map('trim') | reject('equalto', '') | list -%}
+{% set features = read_csv("data/dev-features.csv") -%}
+enabled,category,tool,tool_value,mcp_command,mcp_name,skill_repo,skill
+{% for row in features -%}
+{{ '1' if row.category in groups else '0' }},{{ row.category|csv_quote }},{{ row.tool|csv_quote }},{{ row.tool_value|csv_quote }},{{ row.mcp_command|csv_quote }},{{ row.mcp_name|csv_quote }},{{ row.skill_repo|csv_quote }},{{ row.skill|csv_quote }}
+{% endfor -%}

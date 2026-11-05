@@ -1,0 +1,87 @@
+---
+title: Authoring a skill
+---
+
+A skill is one directory under `skills/`. Its `SKILL.md` is the only file an
+agent reads before deciding to use it, so treat it as an interface: a precise
+description, a short body, and everything heavy in files the body links to.
+
+```text
+skills/<name>/
+├── SKILL.md          # required: frontmatter + instructions
+├── scripts/          # optional: portable scripts (PEP 723, `uv run`)
+├── references/       # optional: detail loaded only when needed
+├── assets/           # optional: templates, images, fixtures
+└── evals/            # repository-only: trigger and behaviour cases
+```
+
+## Frontmatter
+
+| Field | Required | Notes |
+|-------|----------|-------|
+| `name` | yes | kebab-case, ≤ 64 chars, must equal the directory name |
+| `description` | yes | what the skill does **and when to use it**; ≤ 1024 chars |
+| `license` | no | SPDX identifier, defaults to the project license |
+| `allowed-tools` | no | experimental, space-separated (`Read Bash(git:*)`) |
+| `compatibility` | no | environment requirements, ≤ 500 chars |
+| `metadata` | no | string → string map; put `version` here, quoted |
+
+Portable clients accept exactly these fields. Claude Code extras such as
+`argument-hint`, `model`, `when_to_use` or `hooks` are rejected elsewhere; keep
+them out of a published skill, or document them as opt-in in your own notes.
+
+## The description is the product
+
+An agent sees only `name` and `description` until it decides to load the skill.
+Write the description as a trigger, not as a summary:
+
+```yaml
+description: Extract text and forms from PDF files, split and merge pages.
+  Use when the user asks to read, split, merge or fill a PDF.
+```
+
+Include the words users actually say (file types, verbs, tool names). Keep it
+under ~500 characters so listings that truncate stay informative.
+
+## Body
+
+- Keep `SKILL.md` under 500 lines. `mise run skills-validate` warns above that.
+- Use `##` sections: when to use it, instructions, verification.
+- Prefer a numbered procedure with decision points over prose.
+- Link detail once, one level deep: `references/forms.md`, not a chain of links.
+- Never link outside the skill directory with a relative path — it will break
+  as soon as the skill is installed on its own.
+
+## Scripts stay portable
+
+The repository package (`{{ package_slug }}`) exists for repository tooling. A
+skill directory is copied out of this repository, so it cannot import it.
+
+```python
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.13"
+# dependencies = []
+# ///
+```
+
+`uv run skills/<name>/scripts/<script>.py` installs exactly those dependencies
+on demand. Standard library first; add a dependency only when it earns its
+place. The validator warns about scripts without inline metadata or without an
+`if __name__ == "__main__"` entry point.
+
+## Evals
+
+With `include_evals`, each skill gets `evals/evals.json`: the prompts that
+should and should not activate it, plus the hard case. Keep them concrete,
+record what a good answer contains, and add the real failure you just fixed.
+
+`evals/` is never shipped in the archives — it is repository-only material.
+
+## Checklist before publishing
+
+1. `mise run skills-validate-strict` — zero errors, zero warnings.
+2. `mise run test` — the suite still passes with the coverage gate.
+3. `mise run skills-bundle` and inspect the archive contents.
+4. Run one real prompt against your agent; compare with `evals/`.
+5. Update the skill page under `docs/skills/` and the README table.

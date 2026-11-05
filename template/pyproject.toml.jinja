@@ -1,0 +1,86 @@
+[project]
+name = "{{ project_slug }}"
+dynamic = ["version"]
+description = "{{ description }}"
+readme = "README.md"
+license = { text = "{{ license }}" }
+requires-python = ">={{ python_version }}"
+authors = [
+    { name = "{{ author }}", email = "{{ author_email }}" }
+]
+classifiers = [
+    {%- if license != "None" %}
+    "License :: OSI Approved :: {{ license }} License",
+    {%- endif %}
+    "Programming Language :: Python :: {{ python_version }}",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    {%- if enable_cli %}
+    "cyclopts>=5.0.0",
+    {%- endif %}
+    "pyyaml>=6.0.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "types-pyyaml>=6.0.12",
+{%- if enable_docs %}
+    "zensical>=0.0.26",
+    "mkdocstrings[python]>=0.29",
+    "markdown-exec>=1.8",
+    "markdown-callouts>=0.4",
+    "ghp-import>=2.1",
+{%- endif %}
+]
+
+{%- if enable_cli %}
+
+[project.scripts]
+{{ project_slug }} = "{{ package_slug }}.cli.app:main"
+{%- endif %}
+
+[tool.hatch.build.targets.wheel]
+{%- if layout == "src" %}
+packages = ["src/{{ package_slug }}"]
+{%- else %}
+packages = ["{{ package_slug }}"]
+{%- endif %}
+
+[build-system]
+requires = ["hatchling", "uv-dynamic-versioning"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "uv-dynamic-versioning"
+
+[tool.uv-dynamic-versioning]
+fallback-version = "0.0.0"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["{% if layout == 'src' %}src{% else %}.{% endif %}", "tests"]
+cache_dir = "tests/test-cache"
+# Coverage runs on every `pytest` call; `[tool.coverage.report]` enforces the gate.
+addopts = "-v --tb=short --cov={{ package_slug }} --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["{{ package_slug }}"]
+# __main__.py only holds the `python -m` shim; its body cannot run under pytest.
+omit = ["*/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]
+
+[tool.codespell]
+skip = "*.git,*.venv,.venv,site,dist,.tmp,*.svg,*.lock,*.min.js,*.min.css"
+check-hidden = true
+ignore-words-list = "crate,ser,fpr,nd,fo,ba,te"
+ignore-regex = "https?://|\b[A-Z]+\b"

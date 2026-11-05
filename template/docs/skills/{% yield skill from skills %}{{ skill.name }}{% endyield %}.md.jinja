@@ -1,0 +1,31 @@
+---
+title: {{ skill.title }}
+---
+
+{{ skill.description }}
+
+## Install
+
+```bash
+{% if repo_url %}npx skills add {{ repo_url|repo_slug }} --skill {{ skill.name }}
+{% else %}npx skills add <owner>/{{ project_slug }} --skill {{ skill.name }}
+{% endif %}```
+
+## What it does
+
+TODO(skill): the problem this skill solves, in two or three sentences, plus the
+situations where it applies and the ones where it does not.
+
+## Usage
+
+TODO(skill): a realistic prompt, then what the agent does with it.
+
+## Contents
+
+| Path | Purpose |
+|------|---------|
+| `skills/{{ skill.name }}/SKILL.md` | the instructions the agent loads |
+{% if include_skill_scripts %}| `skills/{{ skill.name }}/scripts/` | portable helper scripts |
+{% endif %}{% if include_evals %}| `skills/{{ skill.name }}/evals/` | trigger and behaviour cases |
+{% endif %}
+See [authoring](../authoring.md) for the format rules this skill follows.

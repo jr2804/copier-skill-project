@@ -1,0 +1,321 @@
+# CONFIGURATION -----------------------------------------
+# 9.5 is required for the `yield` tag used to scaffold skills/ from the
+# `skills` answer (one directory per skill).
+_min_copier_version: "9.5"
+_envops:
+  autoescape: false
+  keep_trailing_newline: true
+  # Fail loudly on typos in variable names instead of rendering an empty
+  # string into the generated project. Conditional answers that may be
+  # undefined are always guarded by their `when:` condition or `|default()`.
+  undefined: jinja2.StrictUndefined
+_subdirectory: template
+_templates_suffix: .jinja
+_preserve_symlinks: true
+_answers_file: .copier-answers.yml
+_skip_if_exists: []
+_jinja_extensions:
+  - jinja2.ext.do
+  - copier_template_extensions.TemplateExtensionLoader
+  - extensions.py:CurrentYearExtension
+  - extensions.py:GitExtension
+  - extensions.py:SlugifyExtension
+  - extensions.py:ReadCsvExtension
+  - extensions.py:SkillExtension
+
+# Conditional file exclusions
+#
+# NOTE: paths are rendered, so they may use answers. Empty-rendering entries
+# match nothing. Whole directories are excluded here; single files inside an
+# included directory use a templated *name* instead (e.g.
+# `.config/mise/conf.d/{% if include_lint_tasks %}lint.toml{% endif %}`).
+_exclude:
+  # Exclude CLI files when enable_cli is false
+  - "{% if not enable_cli %}src/{{package_slug}}/cli{% endif %}"
+  - "{% if not enable_cli %}src/{{package_slug}}/__main__.py{% endif %}"
+  - "{% if not enable_cli %}tests/test_cli.py{% endif %}"
+  # Exclude plugin manifests unless requested
+  - "{% if not include_plugin_manifest %}.claude-plugin{% endif %}"
+  - "{% if not include_portable_plugin %}plugin.json{% endif %}"
+  # Exclude per-skill evals unless requested
+  - "{% if not include_evals %}skills/*/evals{% endif %}"
+  - "{% if not include_evals %}tests/test_evals.py{% endif %}"
+  # Exclude per-skill scripts unless requested
+  - "{% if not include_skill_scripts %}skills/*/scripts{% endif %}"
+  # Exclude docs when enable_docs is false
+  - "{% if not enable_docs %}docs{% endif %}"
+  # NOTE: only the docs-only generator is excluded; scripts/validate_skills.py
+  # and scripts/bundle_skills.py are always part of the project.
+  - "{% if not enable_docs %}scripts/gen_credits.py{% endif %}"
+  - "{% if not enable_docs %}zensical.toml{% endif %}"
+  # Exclude GitHub Actions when not enabled
+  - "{% if not include_github_actions %}.github{% endif %}"
+  - "{% if not enable_docs %}.github/workflows/docs.yml{% endif %}"
+  # Exclude optional mise task fragments when not enabled
+  - "{% if not include_format_tasks %}.config/mise/conf.d/format.toml{% endif %}"
+  - "{% if not include_lint_tasks %}.config/mise/conf.d/lint.toml{% endif %}"
+  - "{% if not include_quality_tasks %}.config/mise/conf.d/quality.toml{% endif %}"
+  - "{% if not include_mcp_tasks %}.config/mise/conf.d/mcp.toml{% endif %}"
+  - "{% if not include_mcp_tasks %}.config/mise/data/dev-features.csv{% endif %}"
+  - "{% if not include_mcp_tasks %}.config/mise/conf.d/skills.toml{% endif %}"
+  - "{% if not include_mcp_tasks %}.config/mise/data/skills.csv{% endif %}"
+  - "{% if not include_mcp_tasks %}.config/mise/scripts/install_dev_features.py{% endif %}"
+  - "{% if not enable_docs %}.config/mise/conf.d/docs.toml{% endif %}"
+  # Exclude LICENSE when None
+  - "{% if license == 'None' %}LICENSE{% endif %}"
+
+# PROMPT -----------------------------------------------
+project_title:
+  type: str
+  help: Your project title
+  default: "My Project"
+
+project_slug:
+  type: str
+  help: |
+    Repository name (kebab-case, e.g., my-project); also used as the plugin
+    name when plugin manifests are generated. Avoid names Claude Code reserves
+    for marketplaces: agent-skills, anthropic-*, claude-plugins-official,
+    inline, builtin, synced, skills-dir, npm, pip, uv, cargo, github, gh.
+  default: "{{ project_title|slugify }}"
+
+package_slug:
+  type: str
+  help: Python package name (snake_case, e.g., my_project)
+  default: "{{ project_slug|replace('-', '_') }}"
+
+author:
+  type: str
+  help: Author name (or press enter to use git config)
+  default: "{{ ''|git_user_name }}"
+
+author_email:
+  type: str
+  help: Author email (or press enter to use git config)
+  default: "{{ ''|git_user_email }}"
+
+description:
+  type: str
+  help: Project description
+  default: "A short description of the project"
+
+repo_url:
+  type: str
+  help: Repository URL (full URL, e.g. https://codeberg.org/user/repo) — sets the origin remote and clone/badge links; leave empty to skip
+  default: ""
+
+license:
+  type: str
+  help: License type
+  choices:
+    Academic Free License v3.0: AFL-3.0
+    Apache License 2.0: Apache-2.0
+    Artistic License 2.0: Artistic-2.0
+    BSD 2-Clause "Simplified" License: BSD-2-Clause
+    BSD 3-Clause Clear License: BSD-3-Clause-Clear
+    BSD 3-Clause "New" or "Revised" License: BSD-3-Clause
+    Boost Software License 1.0: BSL-1.0
+    Creative Commons Attribution 4.0 International: CC-BY-4.0
+    Creative Commons Attribution Share Alike 4.0 International: CC-BY-SA-4.0
+    Creative Commons Zero v1.0 Universal: CC0-1.0
+    Do What The F*ck You Want To Public License: WTFPL
+    Educational Community License v2.0: ECL-2.0
+    Eclipse Public License 1.0: EPL-1.0
+    Eclipse Public License 2.0: EPL-2.0
+    European Union Public License 1.1: EUPL-1.1
+    European Union Public License 1.2: EUPL-1.2
+    GNU Affero General Public License v3.0: AGPL-3.0
+    GNU General Public License v2.0 only: GPL-2.0
+    GNU General Public License v3.0 only: GPL-3.0
+    GNU Lesser General Public License v2.1 only: LGPL-2.1
+    GNU Lesser General Public License v3.0 only: LGPL-3.0
+    ISC License: ISC
+    LaTeX Project Public License v1.3c: LPPL-1.3c
+    MIT License: MIT
+    Mozilla Public License 2.0: MPL-2.0
+    Microsoft Public License: MS-PL
+    Microsoft Reciprocal License: MS-RL
+    University of Illinois/NCSA Open Source License: NCSA
+    SIL Open Font License 1.1: OFL-1.1
+    Open Software License 3.0: OSL-3.0
+    PostgreSQL License: PostgreSQL
+    The Unlicense: Unlicense
+    zlib License: Zlib
+    None: None
+  default: MIT
+
+# SKILLS -------------------------------------------------
+# A list of mappings. Rendered by the `yield` tag into one directory per
+# skill: skills/<name>/SKILL.md (+ optional scripts/, references/, evals/).
+skills:
+  type: yaml
+  multiline: true
+  help: |
+    Skills to scaffold, as a YAML list of mappings. Required keys: `name`
+    (kebab-case, <= 64 chars, becomes the directory name), `title`, and
+    `description` (what the skill does AND when to use it). Optional keys:
+    `license` (SPDX, defaults to the project license) and `allowed_tools`
+    (list, rendered as the experimental space-separated `allowed-tools`).
+
+    Example:
+      - name: pdf-tools
+        title: PDF Tools
+        description: Extract text, split, merge and fill PDF forms. Use when
+          the user asks to work with PDF files.
+        allowed_tools: [Read, Bash]
+  default: |
+    - name: {{ project_slug|tojson }}
+      title: {{ project_title|tojson }}
+      description: {{ description|tojson }}
+  validator: "{{ skills|validate_skills_answer }}"
+
+include_plugin_manifest:
+  type: bool
+  help: Generate Claude Code plugin manifests (.claude-plugin/plugin.json + marketplace.json) so the repository can be installed as a plugin / marketplace
+  default: true
+
+include_portable_plugin:
+  type: bool
+  help: Generate a vendor-neutral Agent Plugins manifest (root plugin.json, agent-plugins.org 1.0.0) for Codex/ChatGPT-style clients
+  default: false
+
+include_evals:
+  type: bool
+  help: Generate an evals/ scaffold per skill (conversation test cases for skill triggering and behavior)
+  default: false
+
+include_skill_scripts:
+  type: bool
+  help: Generate a portable PEP 723 script stub per skill (skills/<name>/scripts/)
+  default: true
+
+python_version:
+  type: str
+  help: Python version (3.13+ only)
+  default: "3.13"
+  validator: "{% if python_version.split('.')[:2]|join('.')|float < 3.13 %}Python version must be 3.13 or higher{% endif %}"
+
+layout:
+  type: str
+  help: Project layout
+  default: src
+  choices:
+    - src
+    - flat
+
+enable_cli:
+  type: bool
+  help: Include a Cyclopts CLI exposing the repository tooling (validate-skills, bundle-skills)
+  default: false
+
+enable_docs:
+  type: bool
+  help: Include Zensical documentation
+  default: true
+
+include_github_actions:
+  type: bool
+  help: Include GitHub Actions CI/CD workflows
+  default: false
+
+release_versioning:
+  type: str
+  help: Release versioning strategy for GitHub Actions
+  choices:
+    Manual tag releases (v*): tag
+    Automatic calendar releases (YYYY.MM.N): calendar
+  default: tag
+  when: "{{ include_github_actions }}"
+
+auto_setup_mise:
+  type: bool
+  help: Automatically install mise (non-interactive)
+  default: false
+
+auto_sync_uv:
+  type: str
+  help: UV sync behavior
+  choices:
+    Ask me interactively: ask
+    Sync with dev dependencies: sync-dev
+    Sync without dev dependencies: sync
+    Skip environment sync: skip
+  default: ask
+
+include_format_tasks:
+  type: bool
+  help: Include formatting tasks (format, format-md)
+  default: true
+
+include_lint_tasks:
+  type: bool
+  help: Include linting and spell-check tasks
+  default: true
+
+include_quality_tasks:
+  type: bool
+  help: Include test, all, clean meta tasks
+  default: true
+
+include_mcp_tasks:
+  type: bool
+  help: Include MCP server registration tasks
+  default: false
+
+# Feature groups — common selection for dev-features AND skills (only shown when include_mcp_tasks is true).
+# Selected groups flip their rows' `enabled` column to 1 in the generated CSVs;
+# all rows are always copied so individual features can be toggled later by
+# editing the CSVs (enabled=1/0) without re-running copier.
+feature_groups:
+  type: str
+  help: "Feature groups to enable (comma-separated, auto-derived from data CSV files; unselected rows stay in the CSVs with enabled=0)"
+  default: "{{ (read_csv('data/dev-features.csv') + read_csv('data/skills.csv')) | map(attribute='category') | unique | join(',') }}"
+  when: "{{ include_mcp_tasks }}"
+
+# System detection (auto-detected, not prompted)
+# This is set via _envops globals in extensions.py
+
+# TASKS ------------------------------------------------
+_tasks:
+  # Handle layout: move package to root for flat layout
+  - "{% if layout == 'flat' %}(mv src/{{ package_slug }} . && rm -rf src) || (xcopy /E /I src\\{{ package_slug }} {{ package_slug }} && rmdir /S /Q src){% endif %}"
+  # Initialize git repository (inclusive default branch name)
+  - "git init -b main"
+  # Set the upstream remote when a repo URL was given (add-or-update so
+  # copier update on an existing project keeps working)
+  - "{% if repo_url %}git remote add origin {{ repo_url }} || git remote set-url origin {{ repo_url }}{% endif %}"
+  # Beads issue tracker: do NOT auto-initialize (bd is not installed yet at
+  # post-gen time and re-init on updates causes noise) — just print how-to.
+  # uv-only project rule: `uv run python` works on every platform uv supports.
+  - "{% if include_mcp_tasks and 'tracking' in feature_groups %}uv run python -c \"import os,sys; sys.exit(0) if os.path.isdir('.beads') else print('Beads issue tracking selected but not initialized. After installing tools (mise run add-mcp-servers), run: bd init --quiet --skip-agents --prefix {{ (project_slug|slugify(''))[:5] }}')\"{% endif %}"
+  - "git add -A"
+  # Commit only if there are staged changes (no-op on updates with no diff)
+  - 'git diff --cached --quiet || git commit -m "Initial commit from copier-skill-project"'
+  # Setup mise if requested
+  - "{% if auto_setup_mise %}mise --version || (echo 'Installing mise...' && curl https://mise.run | sh){% endif %}"
+  # Sync uv environment if requested (non-interactive modes only)
+  - "{% if auto_sync_uv == 'sync-dev' %}uv sync --dev -p {{ python_version }}{% elif auto_sync_uv == 'sync' %}uv sync -p {{ python_version }}{% elif auto_sync_uv == 'ask' %}echo 'Run uv sync --dev to install dependencies'{% endif %}"
+
+# MESSAGES ---------------------------------------------
+_message_after_copy: |
+  {{ project_title }} created in {{ _copier_conf.dst_path }}.
+
+  Scaffolded skills:
+  {%- for skill in skills %}
+  - skills/{{ skill.name }}/SKILL.md
+  {%- endfor %}
+
+  Next steps:
+    cd {{ _copier_conf.dst_path }}
+    mise dev                 # install Python deps (uv sync --dev)
+    mise run skills-validate # check SKILL.md frontmatter + links
+    mise test                # pytest with the 100% coverage gate
+
+  Author your skills next: open each skills/<name>/SKILL.md and replace the
+  placeholder sections. Details: README.md and docs/authoring.md.
+
+_message_after_update: |
+  {{ project_title }} updated to {{ _copier_conf.version }}.
+  Review the diff, then run `mise all` (test + lint + format + skills-validate).
+  If new dev-features appeared in .config/mise/data/*.csv, review them and run
+  `mise run add-skills` / `mise run add-mcp-servers`.
