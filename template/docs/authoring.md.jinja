@@ -101,6 +101,17 @@ The repository-level test `tests/test_authored_skills.py` validates every
 skill directory through the same engine CI uses, so the example stays honest
 and new skills are checked without writing dedicated tests first.
 
+## Optional: model-judged description check
+
+`mise run skills-description-check` sends every skill's description to a
+calibrated model (TypeSafe Jev) and asks one question: *does this description
+state when to use the skill?* It needs network access and a `TYPESAFE_API_KEY`
+and never runs in CI — descriptions pass at ≥ 0.7, fail at ≤ 0.3, and land in
+a review band in between. Use it when drafting a new skill; the structural
+substring warning in `skills-validate` stays the always-on check. Keys managed
+by mise (a `[env]` section in a global or project `mise` config) are picked up
+automatically — no extra export needed.
+
 ## Checklist before publishing
 
 1. `mise run skills-validate-strict` — zero errors, zero warnings.

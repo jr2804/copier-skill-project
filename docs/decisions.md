@@ -82,8 +82,8 @@ re-distributes skills regardless of manifests; Claude-specific manifests add
 maintenance surface without adding reach for this template's audience. The git
 repository **is** the distribution channel (`npx skills add owner/repo`).
 
-**Open:** if the portable `plugin.json` proves equally useless in practice,
-drop it too.
+**Jev review:** keep the portable manifest opt-in (p = 0.69 vs 0.31 for
+dropping it); `default_on` got no probability mass.
 
 ## 5. Scripts are portable, the package is repository tooling
 
@@ -133,9 +133,11 @@ of them fail fast without network or model access. Formatting rules that the
 spec leaves open (description phrasing, headings) stay warnings so the
 validator never blocks a legitimate skill.
 
-**Open:** semantic checks (does the description actually trigger?) cannot be
-answered by regexes. That is the natural place for a calibrated model call
-— see [Open questions](#open-questions).
+**Addition (Jev-decided):** the semantic question — *does this description
+actually say when to use the skill?* — ships as an opt-in companion task,
+`mise run skills-description-check` (TypeSafe Jev, one batched Noul per
+skill, pass ≥ 0.7 / fail ≤ 0.3 / review between). It never runs in CI and a
+failed API call is an error, not a "no".
 
 ## 8. Docs and dev environment are optional but default on
 
@@ -152,22 +154,44 @@ functionality without it.
 **Open:** none — these are cheap to flip per project and `copier update` keeps
 them consistent.
 
-## Open questions
+## Decisions reviewed by Jev (TypeSafe), 2026-11-05
 
-These are the decisions that still deserve a discussion (and, where a judgment
-call is involved, a calibrated model's opinion rather than a regex):
+The six open questions were sent as one batched request (the full document as
+state, one Choice per question, a companion Noul per question asking whether
+it is clearly settled, plus a 5-level Score on the document's overall
+soundness; model `jev-latest`). Verdicts, applied as recorded:
 
-1. **Description quality** — is a yes/no judgment ("does this description say
-   when to use the skill?") worth a model call in validation, or is the
-   current substring warning enough?
-2. **Skill worth keeping** — should the template ship an optional
-   "skill-triage" flow that judges whether a skill is a good candidate at all
-   (reusable, non-trivial, not better as a plain README section)?
-3. **`skills.sh.json` groupings** — the grouping file is optional in that
-   ecosystem; generate it when `skills/` grows beyond a handful?
-4. **Per-skill licenses** — some repositories ship `LICENSE.txt` per skill.
-   The template currently uses the repository license plus an optional
-   frontmatter field.
-5. **Portable plugin.json** — see §4. Keep the opt-in manifest or drop it?
-6. **`spec/` subdirectory for the whole project** — not implemented; the
-   project lives at the repository root, as the surveyed repositories do.
+| Question | Answer | p | What we did |
+| --- | --- | --- | --- |
+| Description-quality check | `model_optin` | 0.62 (vs 0.38 `structural_only`) | shipped `skills-description-check` (§7); conf 0.43 + companion Noul 0.32 → weakly held, keep the substring warning too |
+| Skill-triage flow | `document_only` | 0.81 | stays an idea in this file; no code |
+| `skills.sh.json` groupings | `optin_question` | 0.47 (non-build options sum 0.53) | **unsettled** — no scaffolding; publishing docs describe the hand-authored file |
+| Per-skill licenses | `document_pattern` | 0.53 (`repo_license_only` 0.43; scaffolding 0.04) | no per-skill file; guidance in publishing docs |
+| Portable `plugin.json` | `keep_optin` | 0.69 | unchanged (§4) |
+| `spec/` subdirectory | `keep_root` | 0.99 | decided, no change |
+
+Document soundness scored 2.88 with level 3 ("mostly sound, minor
+refinements") at 0.76 — consistent with applying the refinements above
+rather than restructuring.
+
+### Interpretation notes
+
+- Every companion Noul landed low (0.19–0.33): the wording asked whether an
+  option is *clearly right* given only the document, which open questions
+  rarely satisfy. The choice distributions, not those Nouls, carried the
+  decisions; the two weakest verdicts (description check, groupings) are
+  recorded with their uncertainty and implemented in their lowest-commitment
+  variant on purpose.
+- Nothing was overridden; where the top option's margin was thin, the
+  decision taken is the one that is easiest to reverse.
+
+### Kept as documented ideas (no code)
+
+- **Skill-triage flow** — judge whether a skill is a good candidate at all
+  (reusable, non-trivial, not better as a README section). Documented; revisit
+  if a repository accumulates marginal skills.
+- **`skills.sh.json` groupings** — hand-authored when a listing needs it.
+- **Per-skill `LICENSE.txt`** — only when a skill's license differs from the
+  repository's.
+- **`spec/` subdirectory** — rejected; the project lives at the repository
+  root (0.99).

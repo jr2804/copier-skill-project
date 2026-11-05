@@ -57,3 +57,9 @@ at 25 MiB / 1000 files by the skills CLI, so keep fixtures lean.
   renders it when a repository URL is set).
 - Tag a release whenever behaviour changes; users pin tags to stay stable.
 - Keep `CHANGELOG.md` honest: one entry per tag, newest first.
+- Directory groupings (`skills.sh.json`) stay hand-authored: when a directory
+  such as skills.sh supports a groupings file, write it at the root for the
+  skills you actually publish — the template does not generate one.
+- A per-skill `LICENSE.txt` is worth adding only when a skill ships under a
+  different license than the repository; otherwise the repository license and
+  the optional `license` frontmatter field cover it.

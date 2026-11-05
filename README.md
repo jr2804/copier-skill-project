@@ -169,9 +169,10 @@ under `skills/` except the plain `example`.
 
 The template renders and its generated projects pass their own tests in two
 configurations (full: CLI, docs, dev-skill machinery, portable manifest, CI;
-minimal: flat layout, no CLI/docs/CI). Open design questions — model-judged
-skill-description quality, a `skills.sh.json` groupings file, per-skill
-licenses — are tracked in `docs/decisions.md`.
+minimal: flat layout, no CLI/docs/CI). The open design questions were decided
+by a Jev (TypeSafe) review of `docs/decisions.md` — see "Decisions reviewed by
+Jev" there; the one remaining judgment call (description-quality check) ships
+as an opt-in task with its uncertainty recorded.
 
 ## License
 
