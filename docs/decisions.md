@@ -47,6 +47,13 @@ what copier answers are for.
 validator and `tests/test_authored_skills.py` run on whatever is on disk, so a
 hand-added skill is a first-class citizen immediately.
 
+**Migration cost:** for projects rendered by a pre-redesign revision, copier
+deletes the once-yield-rendered `skills/<name>/` directories on update (files
+removed from a template are removed from the project, even when locally
+modified). The deletions stay unstaged, so `git restore skills/` after the
+update recovers every authored skill; verified end-to-end against a `ddaa5d4`
+render (71 tests, 100% coverage, validator clean).
+
 ## 3. Minimal frontmatter, no version anywhere
 
 **Decision:** a skill's frontmatter carries `name` and `description` (the two

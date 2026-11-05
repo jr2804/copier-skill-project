@@ -146,6 +146,25 @@ config files conflict as usual. Changing an answer is
 `copier update --trust --defaults --data enable_docs=false` — never edit
 `.copier-answers.yml` by hand.
 
+### Migrating from a pre-redesign revision
+
+Projects rendered by an earlier revision of this template (one whose answers
+file still contains a `skills:` list) must run one extra step after
+`copier update`: copier deletes the directories the old revision rendered
+(`skills/<name>/`, `docs/skills/`, `.claude-plugin/`) because the new template
+no longer generates them — even locally-modified files, and the deletions stay
+**unstaged**. Recover what you authored and keep the rest removed:
+
+```bash
+copier update --trust --defaults --vcs-ref HEAD
+git restore skills/          # bring back your hand-authored skills
+# optional: git restore docs/skills/ .claude-plugin/   # or accept the removal
+mise run skills-validate && mise test
+```
+
+Newer projects never hit this: the current template does not render anything
+under `skills/` except the plain `example`.
+
 ## Status
 
 The template renders and its generated projects pass their own tests in two
