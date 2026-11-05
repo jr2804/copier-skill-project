@@ -1,0 +1,6 @@
+# Template-repo tasks. The generated project has its own mise config under
+# template/.config/mise/ — the two must never be confused.
+
+[tasks.upstream-diff]
+description = "Diff the vendored template/ against a fresh copier-uv-plus checkout and write a report"
+run = "./scripts/upstream-diff"

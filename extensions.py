@@ -98,7 +98,7 @@ class ReadCsvExtension(Extension):
 
 
 class CurrentYearExtension(Extension):
-    """Extension that adds current_year and system global variables."""
+    """Extension that adds current_year, system, and repo helpers."""
 
     def __init__(self, environment):
         super().__init__(environment)
@@ -110,80 +110,7 @@ class CurrentYearExtension(Extension):
             environment.globals["system"] = "macos"
         else:
             environment.globals["system"] = "linux"
-
-
-# ── Skills ────────────────────────────────────────────────────────────────
-# The `skills` answer is a YAML list of mappings rendered by copier's `yield`
-# tag into one directory per skill. Validation lives here (not in a Jinja
-# one-liner) so it is unit-testable and reusable.
-
-SKILL_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-SKILL_NAME_MAX_LENGTH = 64
-SKILL_DESCRIPTION_MAX_LENGTH = 1024
-REQUIRED_SKILL_KEYS = ("name", "title", "description")
-OPTIONAL_SKILL_KEYS = ("license", "allowed_tools")
-
-
-def validate_skills_answer(skills: object) -> str:
-    """Validate the `skills` answer. Return ``""`` when valid, else the errors.
-
-    Copier treats a non-empty validator result as a fatal error message, so this
-    must return an empty string for every valid answer.
-    """
-    if not isinstance(skills, list) or not skills:
-        return "Provide at least one skill: a YAML list of mappings with name, title and description."
-
-    errors: list[str] = []
-    seen: set[str] = set()
-    for position, item in enumerate(skills, start=1):
-        label = f"skill #{position}"
-        if not isinstance(item, dict):
-            errors.append(f"{label} must be a mapping with name, title and description.")
-            continue
-
-        missing = [key for key in REQUIRED_SKILL_KEYS if not str(item.get(key) or "").strip()]
-        if missing:
-            errors.append(f"{label} is missing required key(s): {', '.join(missing)}.")
-            continue
-
-        name = str(item["name"]).strip()
-        label = f"skill '{name}'"
-        if name != item["name"]:
-            errors.append(f"{label}: the name must not have leading/trailing spaces.")
-        if len(name) > SKILL_NAME_MAX_LENGTH:
-            errors.append(f"{label}: the name must be at most {SKILL_NAME_MAX_LENGTH} characters.")
-        if not SKILL_NAME_PATTERN.match(name):
-            errors.append(f"{label}: the name must be kebab-case (lowercase letters, digits, single hyphens).")
-        if name in seen:
-            errors.append(f"{label}: duplicate skill name.")
-        seen.add(name)
-
-        description = str(item["description"]).strip()
-        if len(description) > SKILL_DESCRIPTION_MAX_LENGTH:
-            errors.append(
-                f"{label}: the description must be at most {SKILL_DESCRIPTION_MAX_LENGTH} characters "
-                f"(it is {len(description)})."
-            )
-        if not re.search(r"\buse\b|\bwhen\b", description, re.IGNORECASE):
-            errors.append(
-                f"{label}: the description should say WHEN to use the skill, not only what it does "
-                "(e.g. 'Use when the user asks to ...')."
-            )
-
-        allowed_tools = item.get("allowed_tools")
-        if allowed_tools is not None and not (
-            isinstance(allowed_tools, list) and all(isinstance(tool, str) for tool in allowed_tools)
-        ):
-            errors.append(f"{label}: allowed_tools must be a list of strings.")
-
-        unknown = sorted(set(item) - set(REQUIRED_SKILL_KEYS) - set(OPTIONAL_SKILL_KEYS))
-        if unknown:
-            errors.append(
-                f"{label}: unknown key(s) {', '.join(unknown)} "
-                f"(allowed: {', '.join(REQUIRED_SKILL_KEYS + OPTIONAL_SKILL_KEYS)})."
-            )
-
-    return "\n".join(errors)
+        environment.filters["repo_slug"] = repo_slug
 
 
 def repo_slug(repo_url: str | None) -> str:
@@ -204,12 +131,3 @@ def repo_slug(repo_url: str | None) -> str:
     value = value.removesuffix(".git")
     segments = [segment for segment in value.split("/") if segment]
     return "/".join(segments[-2:])
-
-
-class SkillExtension(Extension):
-    """Extension that adds skill answer validation and repo helpers."""
-
-    def __init__(self, environment):
-        super().__init__(environment)
-        environment.filters["validate_skills_answer"] = validate_skills_answer
-        environment.filters["repo_slug"] = repo_slug

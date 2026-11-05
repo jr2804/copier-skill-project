@@ -16,6 +16,8 @@ import yaml
 from copier import run_copy
 
 TEMPLATE_ROOT = Path(__file__).resolve().parents[1]
+# .csv is excluded: copier copies non-`.jinja` files verbatim, and the
+# upstream dev-features table contains literal `{{…}}` usage examples.
 TEXT_SUFFIXES = {".md", ".py", ".toml", ".yml", ".yaml", ".json", ".txt", ".cfg", ".ini"}
 IGNORED_DIRECTORIES = {".git", ".venv", "__pycache__", "site", "dist"}
 
@@ -39,24 +41,9 @@ FULL_ANSWERS = {
     "include_format_tasks": True,
     "include_lint_tasks": True,
     "include_quality_tasks": True,
-    "include_mcp_tasks": False,
-    "feature_groups": "base,format,lint,quality,docs,skills",
-    "include_plugin_manifest": True,
+    "include_mcp_tasks": True,
+    "feature_groups": "authoring,coding,docs",
     "include_portable_plugin": True,
-    "include_evals": True,
-    "include_skill_scripts": True,
-    "skills": [
-        {
-            "name": "pdf-tools",
-            "title": "PDF Tools",
-            "description": "Extract text and forms from PDF files. Use when the user asks to read a PDF.",
-        },
-        {
-            "name": "git-hygiene",
-            "title": "Git Hygiene",
-            "description": "Keep commits reviewable. Use when committing or rebasing.",
-        },
-    ],
 }
 
 MINIMAL_ANSWERS = {
@@ -79,18 +66,7 @@ MINIMAL_ANSWERS = {
     "include_lint_tasks": False,
     "include_quality_tasks": False,
     "include_mcp_tasks": False,
-    "feature_groups": "base",
-    "include_plugin_manifest": False,
     "include_portable_plugin": False,
-    "include_evals": False,
-    "include_skill_scripts": False,
-    "skills": [
-        {
-            "name": "release-notes",
-            "title": "Release Notes",
-            "description": "Draft release notes from merged pull requests. Use when a release is prepared.",
-        }
-    ],
 }
 
 
@@ -136,39 +112,47 @@ def test_answers_are_recorded(full_project: Path) -> None:
     recorded = yaml.safe_load(answers_file.read_text(encoding="utf-8"))
 
     assert recorded["project_slug"] == "demo-skills"
-    assert [skill["name"] for skill in recorded["skills"]] == ["pdf-tools", "git-hygiene"]
+    assert recorded["include_mcp_tasks"] is True
+    assert recorded["include_portable_plugin"] is True
 
 
-def test_every_skill_directory_is_generated(full_project: Path) -> None:
-    """Each `skills` entry becomes a directory with the documented layout."""
-    for name, suffix in (("pdf-tools", "pdf_tools"), ("git-hygiene", "git_hygiene")):
-        directory = full_project / "skills" / name
-        assert (directory / "SKILL.md").is_file()
-        assert (directory / "scripts" / f"{suffix}.py").is_file()
-        assert (directory / "evals" / "evals.json").is_file()
+def test_example_skill_is_scaffolded(full_project: Path, minimal_project: Path) -> None:
+    """The example skill ships in every render — skills are hand-authored."""
+    for project in (full_project, minimal_project):
+        example = project / "skills" / "example"
+        assert (example / "SKILL.md").is_file()
+        assert (example / "scripts" / "example.py").is_file()
+        assert (example / "tests" / "test_example.py").is_file()
+        assert (project / "skills" / "AGENTS.md").is_file()
 
-    frontmatter = (full_project / "skills" / "pdf-tools" / "SKILL.md").read_text(encoding="utf-8")
-    assert "name: pdf-tools" in frontmatter
-    assert "description: " in frontmatter
+    skill_md = (full_project / "skills" / "example" / "SKILL.md").read_text(encoding="utf-8")
+    assert "name: example" in skill_md
+    assert "Use when" in skill_md
 
 
-def test_manifests_list_every_skill(full_project: Path) -> None:
-    """Plugin manifests stay in sync with the generated skills."""
-    marketplace = json.loads(
-        (full_project / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8")
-    )
-    plugins = {entry["name"]: entry["skills"] for entry in marketplace["plugins"]}
-
-    assert plugins == {
-        "pdf-tools": ["./skills/pdf-tools"],
-        "git-hygiene": ["./skills/git-hygiene"],
-    }
-    assert marketplace["owner"]["email"] == "jane@example.com"
-
+def test_manifests(full_project: Path) -> None:
+    """Portable manifest only; no Claude-specific plugin or marketplace files."""
     portable = json.loads((full_project / "plugin.json").read_text(encoding="utf-8"))
     assert portable["name"] == "demo-skills"
-    assert portable["keywords"] == ["pdf-tools", "git-hygiene"]
     assert "version" not in portable
+    assert "keywords" not in portable
+
+    assert not (full_project / ".claude-plugin").exists()
+
+
+def test_dev_skill_machinery(full_project: Path, minimal_project: Path) -> None:
+    """`include_mcp_tasks` ships the dev-skill CSVs and tasks, nothing else."""
+    for relative in (
+        ".config/mise/data/skills.csv",
+        ".config/mise/data/dev-features.csv",
+        ".config/mise/conf.d/skills.toml",
+        ".config/mise/scripts/install_dev_features.py",
+    ):
+        assert (full_project / relative).is_file()
+        assert not (minimal_project / relative).exists()
+
+    skills_csv = (full_project / ".config/mise/data/skills.csv").read_text(encoding="utf-8")
+    assert "authoring" in skills_csv
 
 
 def test_tooling_and_tests_are_present(full_project: Path) -> None:
@@ -181,14 +165,14 @@ def test_tooling_and_tests_are_present(full_project: Path) -> None:
     assert (full_project / "scripts" / "validate_skills.py").is_file()
     assert (full_project / "scripts" / "bundle_skills.py").is_file()
     assert (full_project / "tests" / "test_skills.py").is_file()
-    assert (full_project / "tests" / "test_evals.py").is_file()
+    assert (full_project / "tests" / "test_authored_skills.py").is_file()
     assert (full_project / "docs" / "publishing.md").is_file()
 
 
 def test_disabled_features_are_absent(minimal_project: Path) -> None:
     """Switching a feature off removes its files instead of leaving stubs."""
     assert (minimal_project / "solo_skill" / "skills.py").is_file()
-    assert (minimal_project / "skills" / "release-notes" / "SKILL.md").is_file()
+    assert (minimal_project / "skills" / "example" / "SKILL.md").is_file()
 
     assert not (minimal_project / "src").exists()
     assert not (minimal_project / "docs").exists()
@@ -197,20 +181,24 @@ def test_disabled_features_are_absent(minimal_project: Path) -> None:
     assert not (minimal_project / "plugin.json").exists()
     assert not (minimal_project / "zensical.toml").exists()
     assert not (minimal_project / "tests" / "test_cli.py").exists()
-    assert not (minimal_project / "tests" / "test_evals.py").exists()
-    assert not (minimal_project / "skills" / "release-notes" / "scripts").exists()
-    assert not (minimal_project / "skills" / "release-notes" / "evals").exists()
+    assert not (minimal_project / ".config/mise/conf.d/skills.toml").exists()
+    assert not (minimal_project / ".config/mise/conf.d/mcp.toml").exists()
 
 
 @pytest.mark.parametrize("fixture", ["full_project", "minimal_project"])
 def test_no_unrendered_jinja(fixture: str, request: pytest.FixtureRequest) -> None:
     """No `{{ }}` or `{% %}` survives rendering."""
     project = request.getfixturevalue(fixture)
+    # Upstream ships a literal `{{usage.ai_agent}}` example inside mcp.toml.
+    literal_brace_files = {Path(".config/mise/conf.d/mcp.toml")}
 
     for path, text in read_text_files(project).items():
+        relative = path.relative_to(project)
         if any(part == ".github" for part in path.parts):
             # GitHub expressions (${{ ... }}) are not Jinja and must survive.
             text = text.replace("${{", "")
+        if relative in literal_brace_files:
+            continue
         assert "{%" not in text, f"unrendered block tag in {path}"
         assert "{{" not in text, f"unrendered expression in {path}"
 

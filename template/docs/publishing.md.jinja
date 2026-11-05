@@ -3,7 +3,8 @@ title: Publishing
 ---
 
 Nothing here needs a build server: an agent skill repository is published by
-committing it. What you add is the metadata that makes installation one command.
+committing it. What you add is the metadata that makes installation one
+command.
 
 ## Install channels
 
@@ -11,38 +12,27 @@ committing it. What you add is the metadata that makes installation one command.
 |---------|---------|-------|
 | skills CLI | `npx skills add <owner>/<repo>` | public repository |
 | skills CLI, pinned | `npx skills add <owner>/<repo>@v1.2.3` | a release tag |
-| Claude Code plugin | `/plugin marketplace add <owner>/<repo>` then `/plugin install <skill>@<repo>` | `.claude-plugin/marketplace.json` |
-| Claude Code, local | `claude --plugin-dir ./skills/<name>` | nothing |
-| Archive | `claude --plugin-url dist/<name>-<version>.zip` | `mise run skills-bundle` |
-{% if include_plugin_manifest %}
-## Plugin manifests
+| skills CLI, one skill | `npx skills add <owner>/<repo> --skill <name>` | public repository |
+| Manual | clone, then copy `skills/<name>/` into the agent's skill directory | nothing |
 
-- `.claude-plugin/plugin.json` describes the repository as one plugin; Claude
-  Code discovers every skill under `skills/`.
-- `.claude-plugin/marketplace.json` lists one entry per skill, each with
-  `"strict": false` and an explicit `skills` list, so users can install a single
-  skill without pulling the rest.
+This template ships **no Claude-specific manifests** (`marketplace.json`,
+`.claude-plugin/`) and no per-skill plugin entries. Aggregators repackage
+skills regardless; the durable distribution channel is the git repository
+itself, installable with the standard skills CLI.
 
-Both declare `name = "{{ project_slug }}"`. Keep them in sync when skills are
-added or renamed; `mise run skills-validate` does not check the manifests, so
-review them in the same commit.
-
-The manifests deliberately omit `version`: with no version, installs follow
-your commits, which is what an actively maintained skill repository wants. When
-you start tagging releases, add `version` to `plugin.json` **or** to the
-marketplace entries — never both.
-{%- endif %}
-{% if include_portable_plugin %}
-## Portable manifest
+{% if include_portable_plugin %}## Portable manifest
 
 The root `plugin.json` follows the vendor-neutral Agent Plugins 1.0.0 schema
-(agent-plugins.org) so clients such as Codex can consume the repository without
-Claude-specific metadata. It is independent of `.claude-plugin/`.
-{% endif %}
-## Versioning
+(agent-plugins.org) so clients such as Codex can consume the repository
+without Claude-specific metadata. It declares the repository as one plugin and
+discovers every skill under `skills/` — update it only if you rename the
+project.
+
+{% endif %}## Versioning
 
 Git tags are the version. `uv-dynamic-versioning` derives the package version
-from them, and `skills-bundle` puts that version in the archive names.
+from them, and `skills-bundle` puts that version in the archive names. Skills
+carry no version fields of their own — the tag is the single source of truth.
 
 ```bash
 git tag v0.1.0
@@ -56,14 +46,14 @@ git push --tags
 - `dist/<skill>-<version>.zip` — one installable skill (`<skill>/SKILL.md`, ...)
 - `dist/skills-<version>.zip` — every skill under a `skills/` prefix
 
-Archives exclude caches (`__pycache__`, `*.pyc`, `.DS_Store`) and `evals/`,
-which is authoring material rather than skill content. Installed skills are
-capped at 25 MiB / 1000 files by the skills CLI, so keep fixtures lean.
+Archives exclude caches (`__pycache__`, `*.pyc`, `.DS_Store`) and the
+repository-only directories `tests/` and `evals/`. Installed skills are capped
+at 25 MiB / 1000 files by the skills CLI, so keep fixtures lean.
 
 ## Discoverability
 
 - Add the repository to a directory listing such as `skills.sh`
-  (`https://skills.sh/b/<owner>/<repo>` badge once indexed).
-- Write the README table by hand or check it against `uv run {{ project_slug }}
-  list-skills` (with `enable_cli`).
+  (`https://skills.sh/b/<owner>/<repo>` badge once indexed — the README
+  renders it when a repository URL is set).
 - Tag a release whenever behaviour changes; users pin tags to stay stable.
+- Keep `CHANGELOG.md` honest: one entry per tag, newest first.

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Compare the vendored tree (template/) against upstream copier-uv-plus.
+#
+# The vendored tree deliberately drifts (renames, added skills support), so
+# this is a review aid, not a gate: run it before syncing upstream changes to
+# see exactly which upstream files we have diverged from or not yet picked up.
+#
+# Env:
+#   UPSTREAM_URL  repository to diff against
+#                 (default: https://codeberg.org/jr2804/copier-uv-plus.git)
+set -euo pipefail
+
+UPSTREAM_URL="${UPSTREAM_URL:-https://codeberg.org/jr2804/copier-uv-plus.git}"
+WORKDIR="$PWD/.tmp/upstream-diff"
+REPO="$WORKDIR/repo"
+REPORT="$WORKDIR/report.txt"
+
+mkdir -p "$WORKDIR"
+if [ -d "$REPO/.git" ]; then
+	git -C "$REPO" fetch --depth 1 origin
+	git -C "$REPO" reset --hard FETCH_HEAD
+else
+	git clone --depth 1 "$UPSTREAM_URL" "$REPO"
+fi
+HEAD_SHA="$(git -C "$REPO" rev-parse --short HEAD)"
+
+{
+	echo "# upstream-diff report ($(date -u '+%Y-%m-%dT%H:%M:%SZ'))"
+	echo "upstream: $UPSTREAM_URL @ $HEAD_SHA"
+	echo "ours:     template/ (vendored from upstream project/)"
+	echo
+	echo "## Files only upstream (candidates to vendor)"
+	cd "$REPO/project"
+	find . -type f | sort > "$WORKDIR/upstream-files.txt"
+	cd - >/dev/null
+	cd template
+	find . -type f | sort > "$WORKDIR/our-files.txt"
+	cd - >/dev/null
+	comm -23 "$WORKDIR/upstream-files.txt" "$WORKDIR/our-files.txt"
+	echo
+	echo "## Files only ours (deliberate additions or renames)"
+	comm -13 "$WORKDIR/upstream-files.txt" "$WORKDIR/our-files.txt"
+	echo
+	echo "## Differing vendored files (upstream left, ours right)"
+} > "$REPORT"
+
+if [ -f "$WORKDIR/upstream-files.txt" ] && [ -f "$WORKDIR/our-files.txt" ]; then
+	# shellcheck disable=SC2046
+	while IFS= read -r rel; do
+		echo "--- $rel"
+		diff -u "$REPO/project/$rel" "template/$rel" | tail -n +3 >> "$REPORT" || true
+	done < <(comm -12 "$WORKDIR/upstream-files.txt" "$WORKDIR/our-files.txt" \
+		| while IFS= read -r rel; do
+			cmp -s "$REPO/project/$rel" "template/$rel" || echo "$rel"
+		  done)
+fi
+
+only_upstream=$(awk '/## Files only upstream/{f=1;next}/## /{f=0}f&&NF' "$REPORT" | grep -c . || true)
+only_ours=$(awk '/## Files only ours/{f=1;next}/## /{f=0}f&&NF' "$REPORT" | grep -c . || true)
+differing=$(grep -c '^--- ' "$REPORT" || true)
+
+echo "Report written to $REPORT"
+echo "  files only upstream: $only_upstream"
+echo "  files only ours:     $only_ours"
+echo "  vendored but diverged: $differing"

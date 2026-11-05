@@ -12,8 +12,8 @@ tag, newest first, and nothing under `Unreleased` that is already released.
 ## [Unreleased]
 
 ### Added
-{% for skill in skills %}
-- `{{ skill.name }}` skill: {{ skill.description }}
-{%- endfor %}
+
+- Initial scaffold: skill validator, bundler, lean example skill under
+  `skills/example/`, and the documentation set.
 
 [unreleased]: {{ repo_url ~ '/compare' if repo_url else '' }}

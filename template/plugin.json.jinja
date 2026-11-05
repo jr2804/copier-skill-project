@@ -8,6 +8,5 @@
   },
   {% if repo_url %}"repository": "{{ repo_url }}",
   "homepage": "{{ repo_url }}",
-  {% endif %}"license": "{{ license }}",
-  "keywords": {{ (skills | map(attribute='name') | list) | tojson }}
+  {% endif %}"license": "{{ license }}"
 }

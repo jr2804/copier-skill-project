@@ -1,6 +1,5 @@
 # CONFIGURATION -----------------------------------------
-# 9.5 is required for the `yield` tag used to scaffold skills/ from the
-# `skills` answer (one directory per skill).
+# 9.4+ is required for `copier`'s newer answer-format handling.
 _min_copier_version: "9.5"
 _envops:
   autoescape: false
@@ -21,7 +20,6 @@ _jinja_extensions:
   - extensions.py:GitExtension
   - extensions.py:SlugifyExtension
   - extensions.py:ReadCsvExtension
-  - extensions.py:SkillExtension
 
 # Conditional file exclusions
 #
@@ -34,14 +32,9 @@ _exclude:
   - "{% if not enable_cli %}src/{{package_slug}}/cli{% endif %}"
   - "{% if not enable_cli %}src/{{package_slug}}/__main__.py{% endif %}"
   - "{% if not enable_cli %}tests/test_cli.py{% endif %}"
-  # Exclude plugin manifests unless requested
-  - "{% if not include_plugin_manifest %}.claude-plugin{% endif %}"
+  # Exclude the portable plugin manifest unless requested. There is no
+  # Claude-specific `.claude-plugin/` or marketplace manifest in this template.
   - "{% if not include_portable_plugin %}plugin.json{% endif %}"
-  # Exclude per-skill evals unless requested
-  - "{% if not include_evals %}skills/*/evals{% endif %}"
-  - "{% if not include_evals %}tests/test_evals.py{% endif %}"
-  # Exclude per-skill scripts unless requested
-  - "{% if not include_skill_scripts %}skills/*/scripts{% endif %}"
   # Exclude docs when enable_docs is false
   - "{% if not enable_docs %}docs{% endif %}"
   # NOTE: only the docs-only generator is excluded; scripts/validate_skills.py
@@ -147,48 +140,10 @@ license:
 # SKILLS -------------------------------------------------
 # A list of mappings. Rendered by the `yield` tag into one directory per
 # skill: skills/<name>/SKILL.md (+ optional scripts/, references/, evals/).
-skills:
-  type: yaml
-  multiline: true
-  help: |
-    Skills to scaffold, as a YAML list of mappings. Required keys: `name`
-    (kebab-case, <= 64 chars, becomes the directory name), `title`, and
-    `description` (what the skill does AND when to use it). Optional keys:
-    `license` (SPDX, defaults to the project license) and `allowed_tools`
-    (list, rendered as the experimental space-separated `allowed-tools`).
-
-    Example:
-      - name: pdf-tools
-        title: PDF Tools
-        description: Extract text, split, merge and fill PDF forms. Use when
-          the user asks to work with PDF files.
-        allowed_tools: [Read, Bash]
-  default: |
-    - name: {{ project_slug|tojson }}
-      title: {{ project_title|tojson }}
-      description: {{ description|tojson }}
-  validator: "{{ skills|validate_skills_answer }}"
-
-include_plugin_manifest:
-  type: bool
-  help: Generate Claude Code plugin manifests (.claude-plugin/plugin.json + marketplace.json) so the repository can be installed as a plugin / marketplace
-  default: true
-
 include_portable_plugin:
   type: bool
   help: Generate a vendor-neutral Agent Plugins manifest (root plugin.json, agent-plugins.org 1.0.0) for Codex/ChatGPT-style clients
   default: false
-
-include_evals:
-  type: bool
-  help: Generate an evals/ scaffold per skill (conversation test cases for skill triggering and behavior)
-  default: false
-
-include_skill_scripts:
-  type: bool
-  help: Generate a portable PEP 723 script stub per skill (skills/<name>/scripts/)
-  default: true
-
 python_version:
   type: str
   help: Python version (3.13+ only)
@@ -259,8 +214,8 @@ include_quality_tasks:
 
 include_mcp_tasks:
   type: bool
-  help: Include MCP server registration tasks
-  default: false
+  help: Include dev-skill and MCP registration tasks (mise run add-skills / add-mcp-servers, driven by the data CSVs)
+  default: true
 
 # Feature groups — common selection for dev-features AND skills (only shown when include_mcp_tasks is true).
 # Selected groups flip their rows' `enabled` column to 1 in the generated CSVs;
@@ -300,19 +255,19 @@ _tasks:
 _message_after_copy: |
   {{ project_title }} created in {{ _copier_conf.dst_path }}.
 
-  Scaffolded skills:
-  {%- for skill in skills %}
-  - skills/{{ skill.name }}/SKILL.md
-  {%- endfor %}
+  Your skills live in skills/<name>/SKILL.md — start from the example:
+    cd {{ _copier_conf.dst_path }}
+    cp -r skills/example skills/<your-skill-name>   # then rewrite it
 
   Next steps:
-    cd {{ _copier_conf.dst_path }}
     mise dev                 # install Python deps (uv sync --dev)
     mise run skills-validate # check SKILL.md frontmatter + links
-    mise test                # pytest with the 100% coverage gate
+    mise test                # pytest, including the tests inside each skill
 
-  Author your skills next: open each skills/<name>/SKILL.md and replace the
-  placeholder sections. Details: README.md and docs/authoring.md.
+  Dev skills for developing your own skill (optional):
+    mise run add-skills      # installs what is enabled in .config/mise/data/*.csv
+
+  Details: README.md and docs/authoring.md.
 
 _message_after_update: |
   {{ project_title }} updated.

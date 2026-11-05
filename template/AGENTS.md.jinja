@@ -5,9 +5,12 @@
 ## Skills
 
 - Published skills live in `skills/<name>/SKILL.md`; `skills/AGENTS.md` is their
-  local contract and the child DOX node for that subtree.
+  local contract and the child DOX node for that subtree. Start new skills from
+  the reference: `cp -r skills/example skills/<new-name>`, then rewrite it.
 - Keep skills portable: no imports of `{{ package_slug }}`, scripts use PEP 723
-  inline metadata and run with `uv run`.
+  inline metadata and run with `uv run`. Lean tests live inside the skill
+  directory (`tests/`) and are collected by the repository suite.
+- No version fields in skill frontmatter: releases are git tags.
 - Before claiming a skill change is done: `mise run skills-validate-strict`,
   `mise run test`, and an entry under `Unreleased` in `CHANGELOG.md`.
 - Repository tooling (validator, bundler) lives in `{{ package_slug }}` and

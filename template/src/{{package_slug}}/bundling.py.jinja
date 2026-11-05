@@ -11,8 +11,9 @@ from {{ package_slug }}.skills import Skill, discover_skills
 
 EXCLUDED_DIRECTORY_NAMES = frozenset({"__pycache__", ".git", "node_modules", ".pytest_cache", ".ruff_cache", ".mypy_cache"})
 EXCLUDED_FILE_NAMES = frozenset({".DS_Store", "Thumbs.db"})
-# Authoring material, not skill content: evals never ship inside an archive.
-EXCLUDED_TOP_LEVEL_DIRS = frozenset({"evals"})
+# Authoring material, not skill content: lean in-skill tests and evals are
+# repository-only and never ship inside an archive.
+EXCLUDED_TOP_LEVEL_DIRS = frozenset({"evals", "tests"})
 EXCLUDED_SUFFIXES = frozenset({".pyc", ".pyo"})
 
 

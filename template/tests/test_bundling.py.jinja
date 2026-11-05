@@ -30,6 +30,8 @@ def test_iter_skill_files_skips_noise(tmp_path: Path) -> None:
 
     (directory / "evals").mkdir()
     (directory / "evals" / "evals.json").write_text("{}", encoding="utf-8")
+    (directory / "tests").mkdir()
+    (directory / "tests" / "test_example.py").write_text("", encoding="utf-8")
 
     relative = [path.as_posix() for path in iter_skill_files(directory)]
 

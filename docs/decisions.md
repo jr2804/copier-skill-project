@@ -23,62 +23,60 @@ place to fix a bug.
 upstream files byte-identical where possible, and every change to a vendored
 file is called out in this document or in a comment.
 
-**Open:** should we add a `.config/upstream.json` + a `mise run upstream-diff`
-task that diffs this repo against a fresh `copier-uv-plus` render and writes a
-report? It would make sync cheap without merging history.
+**Mitigation:** `mise run upstream-diff` clones a fresh `copier-uv-plus`
+checkout and writes `.tmp/upstream-diff/report.txt`: files that exist only
+upstream, files that exist only here, and vendored files whose content has
+diverged. Review the report before every upstream sync; do not merge blindly.
 
-## 2. Skills are declared data, rendered by `yield`
+## 2. Skills are hand-authored, never questionnaire data
 
-**Decision:** the question `skills` is a YAML list of mappings; each entry is
-rendered by copier's `{% yield skill from skills %}` tag into a directory
-`skills/<name>/`. The same list drives the docs pages, the marketplace manifest
-and the changelog.
+**Decision:** there is **no `skills` question**. Published skills are plain
+directories under `skills/<name>/` written after the render. The template
+ships one complete example, `skills/example/` (frontmatter, a PEP 723 script,
+lean tests), and the authoring docs say: copy it, rename it, rewrite it.
 
-**Why:** the file layout itself depends on the answer (one directory per
-skill), which is exactly what `yield` exists for. A separate question per
-skill cannot express a variable-length list.
+**Why (v2 correction):** the skills a repository *publishes* are its product,
+not its configuration. A `skills` YAML answer rendered them with Jinja, which
+made adding a skill a template operation and made hand-edits look like drift.
+The **dev-skill machinery** (`include_mcp_tasks`, `feature_groups`, the CSV
+catalogues behind `mise run add-skills`) remains questionnaire data — that is
+about which skills are installed *for developing your skill*, which is exactly
+what copier answers are for.
 
-**Consequence:** `copier update` re-renders skill directories from the answers
-file, so a skill added by hand is not known to the template. Adding skills
-therefore means editing `skills:` (via `copier update --data`), which is
-intentional: it keeps docs, manifests and archives in sync.
+**Consequence:** `copier update` never touches `skills/` content. The
+validator and `tests/test_authored_skills.py` run on whatever is on disk, so a
+hand-added skill is a first-class citizen immediately.
 
-**Open:** accept a directory scan as an alternative source of truth? It would
-make hand-authored skills first-class but would break the "answers describe the
-project" invariant that `copier update` relies on. Recommendation: keep the
-list authoritative, and let the validator tell the user when a directory on
-disk is missing from the answers.
+## 3. Minimal frontmatter, no version anywhere
 
-## 3. Only portable frontmatter is generated
+**Decision:** a skill's frontmatter carries `name` and `description` (the two
+required keys) and optionally `license`, `allowed-tools`, `compatibility`,
+`metadata`. There is **no per-skill version** — not in frontmatter, not in
+`metadata.version` — and the generated `plugin.json` (if enabled) carries no
+`version` or `keywords`.
 
-**Decision:** generated `SKILL.md` frontmatter contains `name`, `description`
-and optionally `license` and `allowed-tools`. `compatibility` and `metadata`
-are documented but not generated.
+**Why:** releases are git tags; `npx skills add owner/repo@v1.2.3` pins them,
+and a second version field is guaranteed to drift. The specification's other
+four keys are legal but optional; the validator warns only about *unknown*
+keys, so power users can still use them.
 
-**Why:** `name`, `description`, `license`, `compatibility`, `metadata` and
-`allowed-tools` are the six fields in the published specification; anything
-else (Claude Code's `argument-hint`, `when_to_use`, `model`, `hooks`) makes
-other clients reject the file outright. Generating the portable subset keeps
-one skill usable in every client.
+**Consequence:** keep it minimalistic in the docs; the example skill shows
+`name` + `description` only.
 
-**Open:** should `metadata.version` be generated per skill? It is the only
-portable place for a per-skill version, but two versions (repository tag and
-per-skill `metadata.version`) drift. Current recommendation: no per-skill
-version unless a skill is published independently.
+## 4. No Claude-specific plugin, no marketplace
 
-## 4. No `version` in the plugin manifests
+**Decision:** no `.claude-plugin/` directory is generated, no marketplace
+manifest exists in the template. The only optional manifest is the
+vendor-neutral `plugin.json` (Agent Plugins 1.0.0 spec), behind
+`include_portable_plugin` (default off).
 
-**Decision:** `.claude-plugin/plugin.json`, `marketplace.json` and the portable
-`plugin.json` carry no `version`; releases are git tags, and the Python
-package derives its version from git.
+**Why (user decision):** aggregator/marketplace tooling repackages and
+re-distributes skills regardless of manifests; Claude-specific manifests add
+maintenance surface without adding reach for this template's audience. The git
+repository **is** the distribution channel (`npx skills add owner/repo`).
 
-**Why:** a version field that must be bumped by hand in three manifests is
-guaranteed to drift, and the surveyed repositories either omit it or treat git
-as the source of truth.
-
-**Open:** if a marketplace requires `version`, generating it from
-`setuptools-scm`/`uv-dynamic-versioning` at release time (not authoring time)
-is the least-bad option.
+**Open:** if the portable `plugin.json` proves equally useless in practice,
+drop it too.
 
 ## 5. Scripts are portable, the package is repository tooling
 
@@ -88,29 +86,32 @@ empty. Validation and bundling live in the package/`scripts/` at repository
 level.
 
 **Why:** a skill directory is copied out of the repository when installed
-(`npx skills add`, `--plugin-url`, plain `cp`). A script importing
-`<package>` breaks at that moment. PEP 723 keeps each script self-contained and
-still gives it pinned dependencies.
+(`npx skills add`, plain `cp`). A script importing `<package>` breaks at that
+moment. PEP 723 keeps each script self-contained and still gives it pinned
+dependencies.
 
-**Open:** offer a `requirements.txt` fallback for hosts without `uv`? It adds a
-second dependency mechanism to document and test; recommendation: no, unless
-users ask.
+**Decision (no fallback):** there is **no `requirements.txt` fallback** —
+`uv` (usually via `mise`) is mandatory and the generated README says so
+prominently. Adding a second dependency mechanism doubles the surface for
+zero benefit given the toolchain this template already requires.
 
-## 6. Tests live outside `skills/`
+## 6. Lean tests live inside the skill directory
 
-**Decision:** `tests/test_skills.py`, `test_bundling.py`, `test_cli.py`,
-`test_evals.py` cover the tooling and the generated skills; nothing test-shaped
-ships inside `skills/<name>/` except `evals/` when enabled — and `evals/` is
-excluded from the archives.
+**Decision (user decision):** each skill carries its own `tests/` directory
+with a **minimal** suite (structure checks, `--help` contract via `runpy`) —
+lean, no subprocesses, no fixtures. The repository pytest config collects
+`testpaths = ["tests", "skills"]`, and the bundler excludes `tests/` from
+archives alongside `evals/`.
 
-**Why:** installers copy the whole skill directory, and a stray `test-*.md` is
-a documented trigger for validation failures. Evals are development material,
-so they belong in the repository but not in a distributed archive.
+**Why:** colocated tests keep a copied-out skill self-describing and let the
+repository suite fail on a broken skill without per-skill wiring in
+`tests/`. Repository-level checks (frontmatter keys, links, all-skills
+validation) live in `tests/test_authored_skills.py` and
+`tests/test_skills.py`, which stay skill-agnostic.
 
-**Open:** run evals? Today `evals/evals.json` is a schema-checked fixture, not
-an executed test, because execution needs a model call per case. A `mise run
-skills-eval -- --expensive` task, disabled by default, is the natural next
-step.
+**Cost:** the 100% coverage gate applies to the whole suite including
+in-skill tests; the example is written to keep that trivial. Skills with
+heavier test needs can put integration tests in the repository `tests/` tree.
 
 ## 7. Validation is structural, at the repository level
 
@@ -129,26 +130,12 @@ validator never blocks a legitimate skill.
 answered by regexes. That is the natural place for a calibrated model call
 — see [Open questions](#open-questions).
 
-## 8. One plugin per skill, one plugin manifest per repository
-
-**Decision:** `.claude-plugin/marketplace.json` lists one plugin entry per
-skill (`strict: false`, explicit `skills: ["./skills/<name>"]`) so users can
-install a single skill; `.claude-plugin/plugin.json` names the repository.
-
-**Why:** Claude Code's marketplace requires a name match between the entry and
-the plugin, and `strict: false` plus an explicit `skills` list is the
-documented way to expose a subset. Per-skill entries make a multi-skill
-repository installable piecemeal without publishing several repositories.
-
-**Open:** install names collide when two skills share a name across
-marketplaces; documented, not solved.
-
-## 9. Docs and dev environment are optional but default on
+## 8. Docs and dev environment are optional but default on
 
 **Decision:** `enable_docs` and the mise task fragments default on,
-`enable_cli` defaults off, `include_plugin_manifest` and
-`include_skill_scripts` default on, `include_evals` and
-`include_portable_plugin` default off.
+`enable_cli` defaults off, `include_mcp_tasks` defaults **on** (dev-skill
+machinery is this template's reason to exist), `include_portable_plugin`
+defaults off.
 
 **Why:** a skill repository is judged by its README, its install command and
 its `SKILL.md`; everything else is optional weight. The CLI is convenience
@@ -163,22 +150,17 @@ them consistent.
 These are the decisions that still deserve a discussion (and, where a judgment
 call is involved, a calibrated model's opinion rather than a regex):
 
-1. **Skill list vs. directory scan** — see §2. Should the validator offer a
-   `--sync-answers` mode that writes hand-added directories back into
-   `skills:`?
-2. **Executed evals** — see §6. Worth an opt-in task with a budget guard?
-3. **Description quality** — is a yes/no judgment ("does this description say
+1. **Description quality** — is a yes/no judgment ("does this description say
    when to use the skill?") worth a model call in validation, or is the
    current substring warning enough?
-4. **Skill worth keeping** — should the template ship an optional
+2. **Skill worth keeping** — should the template ship an optional
    "skill-triage" flow that judges whether a skill is a good candidate at all
    (reusable, non-trivial, not better as a plain README section)?
-5. **`skills.sh.json` groupings** — the grouping file is optional in that
-   ecosystem; generate it when `skills` grows beyond a handful?
-6. **Per-skill licenses** — some repositories ship `LICENSE.txt` per skill.
+3. **`skills.sh.json` groupings** — the grouping file is optional in that
+   ecosystem; generate it when `skills/` grows beyond a handful?
+4. **Per-skill licenses** — some repositories ship `LICENSE.txt` per skill.
    The template currently uses the repository license plus an optional
    frontmatter field.
-7. **Upstream sync** — see §1. Generate a diff report, or rely on periodic
-   manual merges?
-8. **`spec/` subdirectory for the whole project** — not implemented; the
+5. **Portable plugin.json** — see §4. Keep the opt-in manifest or drop it?
+6. **`spec/` subdirectory for the whole project** — not implemented; the
    project lives at the repository root, as the surveyed repositories do.

@@ -9,3 +9,4 @@ dist/
 site/
 .DS_Store
 .copier-render-*/
+.tmp/

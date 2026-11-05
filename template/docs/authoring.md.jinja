@@ -6,14 +6,28 @@ A skill is one directory under `skills/`. Its `SKILL.md` is the only file an
 agent reads before deciding to use it, so treat it as an interface: a precise
 description, a short body, and everything heavy in files the body links to.
 
+Skills are **hand-authored**, not generated: start from the example and copy
+it, then rewrite. The template never asks you to list your skills in a
+questionnaire — adding a skill is a file operation, not a re-render.
+
 ```text
 skills/<name>/
 ├── SKILL.md          # required: frontmatter + instructions
 ├── scripts/          # optional: portable scripts (PEP 723, `uv run`)
 ├── references/       # optional: detail loaded only when needed
 ├── assets/           # optional: templates, images, fixtures
-└── evals/            # repository-only: trigger and behaviour cases
+└── tests/            # optional: lean pytest tests, repository-only
 ```
+
+## Starting a new skill
+
+```bash
+cp -r skills/example skills/<your-skill-name>
+```
+
+Then rewrite all three parts: the `SKILL.md`, the script (or delete it), and
+the lean test that keeps the script honest. Delete `skills/example/` once real
+skills exist — it is a reference, not a placeholder to ship.
 
 ## Frontmatter
 
@@ -24,11 +38,13 @@ skills/<name>/
 | `license` | no | SPDX identifier, defaults to the project license |
 | `allowed-tools` | no | experimental, space-separated (`Read Bash(git:*)`) |
 | `compatibility` | no | environment requirements, ≤ 500 chars |
-| `metadata` | no | string → string map; put `version` here, quoted |
+| `metadata` | no | string → string map; keep it minimal |
 
-Portable clients accept exactly these fields. Claude Code extras such as
-`argument-hint`, `model`, `when_to_use` or `hooks` are rejected elsewhere; keep
-them out of a published skill, or document them as opt-in in your own notes.
+There is deliberately **no version field** — not top-level, not in
+`metadata`. Releases are git tags; users pin them with
+`npx skills add <owner>/<repo>@v1.2.3`. Portable clients accept exactly the
+fields above; Claude Code extras such as `argument-hint`, `model` or
+`when_to_use` are rejected elsewhere — keep them out of a published skill.
 
 ## The description is the product
 
@@ -70,18 +86,25 @@ on demand. Standard library first; add a dependency only when it earns its
 place. The validator warns about scripts without inline metadata or without an
 `if __name__ == "__main__"` entry point.
 
-## Evals
+## Lean tests, inside the skill
 
-With `include_evals`, each skill gets `evals/evals.json`: the prompts that
-should and should not activate it, plus the hard case. Keep them concrete,
-record what a good answer contains, and add the real failure you just fixed.
+Tests live in the skill directory (`skills/<name>/tests/`) and are collected
+by the repository suite (`pytest` includes `skills/` in its test paths). They
+must stay **lean**:
 
-`evals/` is never shipped in the archives — it is repository-only material.
+- Assert structure (frontmatter names the directory, links resolve) and entry
+  points (`--help` exits zero) — that is usually one small file.
+- No network, no model calls, no fixtures heavier than the skill itself.
+- `tests/` never ships: archives exclude it, installs never see it.
+
+The repository-level test `tests/test_authored_skills.py` validates every
+skill directory through the same engine CI uses, so the example stays honest
+and new skills are checked without writing dedicated tests first.
 
 ## Checklist before publishing
 
 1. `mise run skills-validate-strict` — zero errors, zero warnings.
 2. `mise run test` — the suite still passes with the coverage gate.
 3. `mise run skills-bundle` and inspect the archive contents.
-4. Run one real prompt against your agent; compare with `evals/`.
-5. Update the skill page under `docs/skills/` and the README table.
+4. Run one real prompt against your agent.
+5. Update the skill list in `README.md` if it names skills individually.

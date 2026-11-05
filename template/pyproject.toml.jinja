@@ -60,7 +60,7 @@ source = "uv-dynamic-versioning"
 fallback-version = "0.0.0"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "skills"]  # skills: the lean tests inside each skill directory
 pythonpath = ["{% if layout == 'src' %}src{% else %}.{% endif %}", "tests"]
 cache_dir = "tests/test-cache"
 # Coverage runs on every `pytest` call; `[tool.coverage.report]` enforces the gate.

@@ -9,8 +9,7 @@ release tooling that make a skill worth installing.
 Most skill repositories are either a bare directory of Markdown or an
 unmaintained pile of scripts. This template gives a single skill (or a small
 collection) a proper home: a Python project with tests and 100% coverage, a
-validator that runs in CI, installable archives, plugin manifests, and
-documentation.
+validator that runs in CI, installable archives, and documentation.
 
 It inherits the full development environment of
 [copier-uv-plus](https://codeberg.org/jr2804/copier-uv-plus)
@@ -29,11 +28,17 @@ Answer the questions, then:
 ```bash
 cd my-skills
 mise dev                  # install Python dependencies
+cp -r skills/example skills/<your-skill-name>   # author your skill
 mise run skills-validate  # check every SKILL.md
-mise test                 # pytest, 100% coverage gate
+mise test                 # pytest, 100% coverage gate (includes in-skill tests)
 mise run skills-bundle    # build dist/<skill>-<version>.zip
 mise docs                 # build the documentation site
 ```
+
+The questionnaire's dev-skill section (`include_mcp_tasks`,
+`feature_groups`) is about skills installed **for developing your skill**
+(`mise run add-skills`, driven by the CSV catalogues) — the skills you publish
+are never questionnaire data: you author them by hand under `skills/`.
 
 `copier` re-prompts nothing it already knows: `.copier-answers.yml` in the
 generated project drives later `copier update` runs.
@@ -44,43 +49,44 @@ generated project drives later `copier update` runs.
 my-skills/
 ├── skills/
 │   ├── AGENTS.md                  # authoring contract for agent contributors
-│   └── pdf-tools/
+│   └── example/
 │       ├── SKILL.md               # frontmatter + instructions (the shipped unit)
-│       ├── scripts/pdf_tools.py   # PEP 723 script, no project imports
-│       └── evals/evals.json       # trigger cases (repo-only, never shipped)
+│       ├── scripts/example.py     # PEP 723 script, no project imports
+│       └── tests/test_example.py  # lean tests (repo-only, never shipped)
 ├── src/my_skills/
 │   ├── skills.py                  # frontmatter, link and script validation
 │   ├── bundling.py                # dist/<skill>-<version>.zip archives
 │   └── cli/                       # list-skills, validate-skills, bundle-skills
 ├── scripts/                       # thin entry points for mise tasks and CI
-├── tests/                         # pytest suite over the tooling above
+├── tests/                         # pytest suite over tooling + authored skills
 ├── docs/                          # authoring + publishing guides (Zensical)
-├── .claude-plugin/                # plugin.json + marketplace.json
-├── plugin.json                    # portable Agent Plugins 1.0.0 manifest
+├── plugin.json                    # optional portable Agent Plugins 1.0.0 manifest
 ├── pyproject.toml  uv.lock  ruff.toml  ty.toml  .config/mise/
 └── README.md  CHANGELOG.md  LICENSE  AGENTS.md
 ```
 
-Each skill is generated from your answers to the `skills` question: directory
-`skills/<name>/`, frontmatter `name`/`description`, a TODO-structured body, an
-optional helper script and, when enabled, eval cases. Add a skill later by
-copying a directory and re-running `copier update`, or by editing the `skills`
-answer.
+Skills are **hand-authored**: the template ships one complete example
+(`skills/example/`); you copy it, rename it, and rewrite it. No re-render is
+needed to add a skill — it is a file operation, validated by
+`mise run skills-validate` and collected by the repository test suite.
 
 ## Questions that matter
 
 | Question | Default | Controls |
 | --- | --- | --- |
-| `skills` | one example skill | one directory per entry; `name`, `title`, `description`, optional `license`, `allowed_tools` |
 | `layout` | `src` | `src/<package>/` or flat package layout |
 | `enable_cli` | `false` | Cyclopts CLI (`list-skills`, `validate-skills`, `bundle-skills`) and its tests |
 | `enable_docs` | `true` | `docs/` site, `zensical.toml`, docs CI job |
-| `include_plugin_manifest` | `true` | `.claude-plugin/{plugin,marketplace}.json` |
-| `include_portable_plugin` | `false` | root `plugin.json` (Agent Plugins 1.0.0) |
-| `include_evals` | `false` | `skills/*/evals/evals.json` and `tests/test_evals.py` |
-| `include_skill_scripts` | `true` | `skills/*/scripts/` starter script |
+| `include_portable_plugin` | `false` | root `plugin.json` (vendor-neutral Agent Plugins 1.0.0) |
 | `include_github_actions` | `false` | CI/workflow files |
 | `release_versioning` | `tag` | tag-based or calendar versioning in CI |
+| `include_mcp_tasks` | `true` | dev-skill/MCP machinery: `add-skills`/`add-mcp-servers` mise tasks + CSV catalogues |
+| `feature_groups` | all groups | which dev-skill/dev-feature groups ship enabled in the CSVs |
+
+There is deliberately **no `skills` question** and no Claude-specific plugin or
+marketplace manifest: published skills live at `skills/<name>/SKILL.md` and are
+written by hand; aggregators repackage skills anyway, so the git repository is
+the distribution channel (`npx skills add owner/repo[@tag][ --skill name]`).
 
 The remaining questions (`project_slug`, `license`, `python_version`,
 `include_*_tasks`, `feature_groups`, …) are inherited from copier-uv-plus and
@@ -90,19 +96,21 @@ behave exactly as they do there.
 
 - **Frontmatter stays within the spec**: `name` (equals the directory name),
   `description`, and the optional `license`, `compatibility`, `metadata`,
-  `allowed-tools` keys. No top-level `version` — releases are git tags, so
+  `allowed-tools` keys. No version fields anywhere — releases are git tags, so
   `npx skills add owner/repo@v1.2.3` pins them.
 - **Skills stay portable**: helper scripts carry PEP 723 inline metadata and
   never import the repository package, so a skill can be copied into another
-  repository — or installed from a zip — and still work.
+  repository — or installed from a zip — and still work. **uv (and mise) are
+  mandatory**: no `requirements.txt` fallback exists or will be added.
+- **Lean tests inside the skill**: `skills/<name>/tests/` is collected by the
+  repository suite but excluded from archives — structure and `--help` checks,
+  nothing heavier.
 - **Links and entry points are checked**: `skills-validate` resolves relative
   links, checks frontmatter, and warns about scripts without inline metadata or
   a `__main__` guard.
 - **Archives exclude authoring material**: `dist/<skill>-<version>.zip` holds
-  `SKILL.md` plus `scripts/`, `references/`, `assets/` — never `evals/` or
-  caches. Installed skills stay well under the 25 MiB / 1000 file caps.
-- **Manifests have no `version`**: installs follow commits until you deliberately
-  start tagging, and then exactly one manifest carries the version.
+  `SKILL.md` plus `scripts/`, `references/`, `assets/` — never `tests/`,
+  `evals/` or caches. Installed skills stay well under the 25 MiB / 1000 file caps.
 
 See `docs/authoring.md` and `docs/publishing.md` inside a generated project for
 the full rules and the install/publish channels.
@@ -111,8 +119,20 @@ the full rules and the install/publish channels.
 
 - Python 3.12+ and [uv](https://docs.astral.sh/uv/) to run Copier
 - `copier-templates-extensions` (the template registers `slugify`, git filters
-  and a skill validator): `uvx --with copier-templates-extensions copier ...`
-- Copier 9.5+ (the template uses the `{% yield %}` tag for repeated skills)
+  and CSV readers): `uvx --with copier-templates-extensions copier ...`
+- Copier 9.5+
+
+## Maintaining this template
+
+```bash
+uv run pytest              # render full + minimal, assert the result
+mise run upstream-diff     # diff template/ against a fresh copier-uv-plus
+                           # checkout -> .tmp/upstream-diff/report.txt
+```
+
+`upstream-diff` is a review aid for syncing upstream changes into the vendored
+tree (`template/`), listing files that appeared upstream, files we renamed or
+added, and vendored files that have diverged.
 
 ## Updating a generated project
 
@@ -129,10 +149,10 @@ config files conflict as usual. Changing an answer is
 ## Status
 
 The template renders and its generated projects pass their own tests in two
-configurations (full: CLI, docs, evals, manifests, CI; minimal: single skill,
-flat layout, no CLI/docs/evals/CI). Discussion items — single-skill layouts that
-put `SKILL.md` at the repository root, a `skills.sh.json` groupings file, and a
-`--help` contract test for skill scripts — are tracked in `docs/decisions.md`.
+configurations (full: CLI, docs, dev-skill machinery, portable manifest, CI;
+minimal: flat layout, no CLI/docs/CI). Open design questions — model-judged
+skill-description quality, a `skills.sh.json` groupings file, per-skill
+licenses — are tracked in `docs/decisions.md`.
 
 ## License
 
