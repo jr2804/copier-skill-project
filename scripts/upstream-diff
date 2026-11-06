@@ -47,8 +47,7 @@ HEAD_SHA="$(git -C "$REPO" rev-parse --short HEAD)"
 if [ -f "$WORKDIR/upstream-files.txt" ] && [ -f "$WORKDIR/our-files.txt" ]; then
 	# shellcheck disable=SC2046
 	while IFS= read -r rel; do
-		echo "--- $rel"
-		diff -u "$REPO/project/$rel" "template/$rel" | tail -n +3 >> "$REPORT" || true
+		{ echo "--- $rel"; diff -u "$REPO/project/$rel" "template/$rel" | tail -n +3; } >> "$REPORT" || true
 	done < <(comm -12 "$WORKDIR/upstream-files.txt" "$WORKDIR/our-files.txt" \
 		| while IFS= read -r rel; do
 			cmp -s "$REPO/project/$rel" "template/$rel" || echo "$rel"

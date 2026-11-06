@@ -27,6 +27,14 @@ file is called out in this document or in a comment.
 checkout and writes `.tmp/upstream-diff/report.txt`: files that exist only
 upstream, files that exist only here, and vendored files whose content has
 diverged. Review the report before every upstream sync; do not merge blindly.
+(Also fixed 2026-11-06: the per-file `--- <path>` headers previously went to
+stdout instead of the report, so the "diverged" count was always 0.)
+
+**Last check 2026-11-06:** upstream HEAD `e3e7879` (2026-11-05) predates this
+fork's scaffold, so there was nothing to adopt — 0 files only-upstream, 18
+files only-ours (all deliberate skill-layer additions), 18 diverged vendored
+files (all deliberate redesign changes: skill-oriented README/AGENTS/CLI,
+coverage tables, `to_nice_yaml` answers file, committed lockfile).
 
 ## 2. Skills are hand-authored, never questionnaire data
 
