@@ -12,6 +12,7 @@
   directory (`tests/`) and are collected by the repository suite.
 - No version fields in skill frontmatter: releases are git tags.
 - Before claiming a skill change is done: `mise run skills-validate-strict`,
+  `mise run skills-check` (independent linter; warnings are advisory),
   `mise run test`, and an entry under `Unreleased` in `CHANGELOG.md`.
 - Repository tooling (validator, bundler) lives in `{{ package_slug }}` and
   `scripts/` — that code is yours to change, and it is covered by `tests/`.

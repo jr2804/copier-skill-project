@@ -30,6 +30,7 @@ cd my-skills
 mise dev                  # install Python dependencies
 cp -r skills/example skills/<your-skill-name>   # author your skill
 mise run skills-validate  # check every SKILL.md
+mise run skills-check     # independent linter (skill-check) second opinion
 mise test                 # pytest, 100% coverage gate (includes in-skill tests)
 mise run skills-bundle    # build dist/<skill>-<version>.zip
 mise docs                 # build the documentation site
@@ -62,6 +63,7 @@ my-skills/
 ├── docs/                          # authoring + publishing guides (Zensical)
 ├── plugin.json                    # optional portable Agent Plugins 1.0.0 manifest
 ├── pyproject.toml  uv.lock  ruff.toml  ty.toml  .config/mise/
+├── skill-check.config.json        # second-opinion linter configuration
 └── README.md  CHANGELOG.md  LICENSE  AGENTS.md
 ```
 
@@ -111,6 +113,11 @@ behave exactly as they do there.
 - **Archives exclude authoring material**: `dist/<skill>-<version>.zip` holds
   `SKILL.md` plus `scripts/`, `references/`, `assets/` — never `tests/`,
   `evals/` or caches. Installed skills stay well under the 25 MiB / 1000 file caps.
+- **A second, independent linter**: [skill-check](https://github.com/thedaviddias/skill-check)
+  runs in CI as `mise run skills-check` (errors fail, warnings advisory) and
+  reports 0-100 quality scores per skill; `skills-check-fix` applies its safe
+  automatic fixes, `skills-check-security` runs its security scan locally.
+  `skill-check.config.json` pins the same limits the validator uses.
 
 See `docs/authoring.md` and `docs/publishing.md` inside a generated project for
 the full rules and the install/publish channels.

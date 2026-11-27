@@ -89,6 +89,9 @@ jobs:
     - name: Validate skills
       run: mise run skills-validate-strict
 
+    - name: Lint skills (skill-check)
+      run: mise run skills-check
+
     - name: Build skill archives
       run: mise run skills-bundle
 

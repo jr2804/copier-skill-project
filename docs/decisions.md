@@ -147,6 +147,26 @@ actually say when to use the skill?* — ships as an opt-in companion task,
 skill, pass ≥ 0.7 / fail ≤ 0.3 / review between). It never runs in CI and a
 failed API call is an error, not a "no".
 
+**Second opinion, not a fork of the rules:** the template also installs
+[`skill-check`](https://github.com/thedaviddias/skill-check) via mise
+(`"npm:skill-check" = "latest"`), configured by `skill-check.config.json`
+(roots `skills`; limits mirroring the spec: 64-char name, 1024-char
+description, 500 body lines). Tasks: `skills-check` (runs in CI; errors fail,
+warnings stay advisory), `skills-check-fix` (its `--fix` for mechanical
+findings) and `skills-check-security` (its `agent-scan` pass, local only).
+
+*Why keep two linters:* the in-repo validator stays the gate because the
+repository owns its rules and they run offline in milliseconds, while
+skill-check is independently maintained and covers ground the validator
+deliberately leaves out — frontmatter field order, duplicate name/description
+detection, token estimates, 0-100 quality scores, SARIF/HTML output. It costs
+about 3.6 s and no Python. Where the two disagree, the disagreement marks a
+rule worth deciding on rather than an accident.
+
+*Not adopted:* its `--security-scan` in CI (network installs and an opaque
+third-party dependency graph in every build) and its `new`/`split-body`
+scaffolding (skills stay hand-authored, per decision 2).
+
 ## 8. Docs and dev environment are optional but default on
 
 **Decision:** `enable_docs` and the mise task fragments default on,

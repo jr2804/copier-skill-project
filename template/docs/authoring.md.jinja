@@ -115,7 +115,20 @@ automatically — no extra export needed.
 ## Checklist before publishing
 
 1. `mise run skills-validate-strict` — zero errors, zero warnings.
-2. `mise run test` — the suite still passes with the coverage gate.
-3. `mise run skills-bundle` and inspect the archive contents.
-4. Run one real prompt against your agent.
-5. Update the skill list in `README.md` if it names skills individually.
+2. `mise run skills-check` — an independent linter's read on the same files
+   (its config lives in `skill-check.config.json`; warnings are advisory,
+   `mise run skills-check-fix` repairs the mechanical ones).
+3. `mise run test` — the suite still passes with the coverage gate.
+4. `mise run skills-bundle` and inspect the archive contents.
+5. Run one real prompt against your agent.
+6. Update the skill list in `README.md` if it names skills individually.
+
+## Second-opinion linter
+
+`skills-validate` exists so this repository owns its rules. Skill-check is the
+outsider's view: a wider rule set (field order, duplicate detection, body
+limits, security scan), a 0-100 quality score per skill, and `--fix` for the
+mechanical findings. It runs in CI as `mise run skills-check` (errors fail,
+warnings stay advisory) and needs no Python — mise installs the npm package.
+`mise run skills-check-security` runs its `agent-scan` security pass locally;
+the template leaves that out of CI because it downloads scanner dependencies.

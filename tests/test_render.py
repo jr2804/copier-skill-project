@@ -165,8 +165,12 @@ def test_tooling_and_tests_are_present(full_project: Path) -> None:
     assert (full_project / "scripts" / "validate_skills.py").is_file()
     assert (full_project / "scripts" / "bundle_skills.py").is_file()
     assert (full_project / "scripts" / "description_check.py").is_file()
+    assert (full_project / "skill-check.config.json").is_file()
     tasks = (full_project / ".config" / "mise" / "conf.d" / "skills-repo.toml").read_text()
     assert "skills-description-check" in tasks
+    assert "skills-check" in tasks
+    mise_config = (full_project / ".config" / "mise" / "config.toml").read_text()
+    assert "npm:skill-check" in mise_config
     assert (full_project / "tests" / "test_skills.py").is_file()
     assert (full_project / "tests" / "test_authored_skills.py").is_file()
     assert (full_project / "docs" / "publishing.md").is_file()

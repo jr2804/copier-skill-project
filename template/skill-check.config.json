@@ -1,0 +1,8 @@
+{
+  "roots": ["skills"],
+  "limits": {
+    "maxNameChars": 64,
+    "maxDescriptionChars": 1024,
+    "maxBodyLines": 500
+  }
+}

@@ -35,5 +35,7 @@ assume the project virtualenv exists.
    its `SKILL.md`, scripts and tests. Never leave two skills sharing a name.
 2. Write the instructions, then the scripts, then the lean tests.
 3. `mise run skills-validate` — fix every error, prefer zero warnings.
-4. `mise run test`, then `mise run skills-bundle` and inspect the archive.
+4. `mise run skills-check` — an independent linter's opinion; fix what it
+   reports unless you can say why the rule does not apply.
+5. `mise run test`, then `mise run skills-bundle` and inspect the archive.
 5. Update the README skill list if it names skills individually.

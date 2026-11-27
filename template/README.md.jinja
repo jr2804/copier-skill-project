@@ -83,7 +83,11 @@ the repository package.
 - Publishing and versioning: [`docs/publishing.md`]({% if enable_docs %}docs/publishing.md{% else %}README.md#publishing{% endif %})
 
 The repository package (`{{ package_slug }}`) holds the tooling around the
-skills: frontmatter validation, link checks, and archive bundling.
+skills: frontmatter validation, link checks, and archive bundling. It is the
+gate (`skills-validate` enforces exactly the spec rules this repository
+promises); [skill-check](https://github.com/thedaviddias/skill-check) runs
+next to it as an independent second opinion with quality scores and safe
+automatic fixes, configured in `skill-check.config.json`.
 
 ## Tasks
 
@@ -95,6 +99,8 @@ skills: frontmatter validation, link checks, and archive bundling.
 {%- endif %}
 | `mise run skills-validate` | validate every `SKILL.md` (frontmatter, links, scripts) |
 | `mise run skills-validate-strict` | same, failing on warnings (CI) |
+| `mise run skills-check` | second opinion from [skill-check](https://github.com/thedaviddias/skill-check): rule set, 0-100 scores |
+| `mise run skills-check-fix` | apply skill-check's safe automatic fixes |
 | `mise run skills-bundle` | build `dist/<skill>-<version>.zip` archives |
 {%- if include_lint_tasks %}
 | `mise lint` | ruff + ty + codespell |
