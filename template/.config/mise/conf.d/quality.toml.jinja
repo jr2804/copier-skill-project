@@ -8,6 +8,7 @@ outputs = ["htmlcov/", ".coverage"]
 description = "Run all quality checks"
 depends = [
   "skills-validate",
+  "skills-check",
 {%- if include_quality_tasks %}
   "test",
 {%- endif %}
