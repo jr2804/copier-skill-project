@@ -5,14 +5,15 @@
   <img src="assets/icon.svg" width="64" height="64" alt="">
 </p>
 
-> A Copier template for repositories that publish **agent skills** — `skills/<name>/SKILL.md`
-> plus the scripts, tests, docs and release tooling that make a skill worth installing.
+> A Copier template for repositories that publish **agent skills** — it renders
+> the `skills/<name>/SKILL.md` layout together with the validation, testing,
+> docs and release tooling that make a skill worth installing.
 
 <!--
-  The CI badge is a static label linking to the workflow runs, not a live status
-  image: `img.shields.io/github/actions/workflow/status/...` and GitHub's own
-  badge URL both return 404 while this repository is private (verified
-  2026-12-09). Switch to the live badge once the repository is public.
+  Static CI badge on purpose: GitHub's own badge URL returns 404 while this
+  repository is private (verified 2026-12-09). At public launch, replace the
+  `src` below with
+  https://github.com/jr2804/copier-skill-project/actions/workflows/ci.yml/badge.svg
 -->
 <p align="center">
   <a href="https://github.com/jr2804/copier-skill-project/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/badge/ci-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white"></a>
@@ -47,6 +48,7 @@ the skill layer on top.
 
 ## Contents
 
+- [What problem does this solve?](#what-problem-does-this-solve)
 - [Quick start](#quick-start)
 - [What you get](#what-you-get)
 - [Questions that matter](#questions-that-matter)
@@ -62,7 +64,7 @@ the skill layer on top.
 
 ```bash
 uvx --with copier-templates-extensions copier copy --trust \
-  https://codeberg.org/jr2804/copier-skill-project.git my-skills
+  https://github.com/jr2804/copier-skill-project.git my-skills
 ```
 
 Answer the questions, then:
@@ -140,8 +142,8 @@ written by hand; aggregators repackage skills anyway, so the git repository is
 the distribution channel (`npx skills add owner/repo[@tag][ --skill name]`).
 
 The remaining questions (`project_slug`, `license`, `python_version`,
-`include_*_tasks`, `feature_groups`, …) are inherited from copier-uv-plus and
-behave exactly as they do there.
+`include_*_tasks`, `auto_setup_mise`, `auto_sync_uv`, …) are inherited from
+copier-uv-plus and behave exactly as they do there.
 
 ## What the template enforces
 
@@ -265,10 +267,11 @@ Nothing here is generated per skill, and nothing is hidden behind the template.
 
 The template renders and its generated projects pass their own tests in two
 configurations (full: CLI, docs, dev-skill machinery, portable manifest, CI;
-minimal: flat layout, no CLI/docs/CI). The open design questions were decided
-by a Jev (TypeSafe) review of `docs/decisions.md` — see "Decisions reviewed by
-Jev" there; the one remaining judgment call (description-quality check) ships
-as an opt-in task with its uncertainty recorded.
+minimal: flat layout, no CLI/docs/CI). The open design questions went through a
+Jev (TypeSafe) review of `docs/decisions.md` — see "Decisions reviewed by Jev"
+there. Weak or unsettled verdicts — the description-quality check ships as an
+opt-in task, `skills.sh.json` groupings stay documented — carry their
+uncertainty in the record.
 
 ## License
 
