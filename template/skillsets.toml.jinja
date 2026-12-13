@@ -8,7 +8,8 @@
 #   uvx skillsets-mcp install <owner>/<repo>
 #
 # This file is yours after the first render: copier never overwrites it.
-# Validate with `mise run skillsets-validate`.
+# Validate with `mise run skillsets-validate`. pyproject.toml advertises it in
+# [tool.skillsets] configs, which is what `skillsets-mcp install` reads first.
 
 [skillsets.all]
 title = "{{ project_title }}"

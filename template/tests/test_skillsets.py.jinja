@@ -281,3 +281,61 @@ def test_closure_ignores_remote_and_missing_sources(tmp_path: Path) -> None:
     text = messages(tmp_path)
     assert "would serve" not in text
     assert "a source must be a string or a table" in text
+
+
+def write_pyproject(root: Path, text: str) -> Path:
+    """Write a pyproject.toml and return its path."""
+    path = root / "pyproject.toml"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_advertisement_is_accepted(tmp_path: Path) -> None:
+    write_skill(tmp_path, "example")
+    write_skillsets(tmp_path, '[skillsets.all]\nsources = ["./skills"]\n')
+    write_pyproject(tmp_path, '[tool.skillsets]\nconfigs = ["skillsets.toml"]\n')
+    assert validate_skillsets(tmp_path) == []
+
+
+def test_advertisement_without_a_pyproject_is_ignored(tmp_path: Path) -> None:
+    write_skill(tmp_path, "example")
+    write_skillsets(tmp_path, '[skillsets.all]\nsources = ["./skills"]\n')
+    assert validate_skillsets(tmp_path) == []
+
+
+def test_advertisement_without_a_table_is_ignored(tmp_path: Path) -> None:
+    write_skill(tmp_path, "example")
+    write_skillsets(tmp_path, '[skillsets.all]\nsources = ["./skills"]\n')
+    write_pyproject(tmp_path, "[tool.other]\nx = 1\n\n[tool]\n")
+    assert validate_skillsets(tmp_path) == []
+
+
+def test_advertisement_without_configs_is_ignored(tmp_path: Path) -> None:
+    write_skill(tmp_path, "example")
+    write_skillsets(tmp_path, '[skillsets.all]\nsources = ["./skills"]\n')
+    write_pyproject(tmp_path, "[tool.skillsets]\n")
+    assert validate_skillsets(tmp_path) == []
+
+
+def test_advertisement_with_invalid_pyproject_is_an_error(tmp_path: Path) -> None:
+    write_skillsets(tmp_path, '[skillsets.all]\nsources = ["./skills"]\n')
+    write_pyproject(tmp_path, "[tool\n")
+    assert "invalid TOML" in messages(tmp_path)
+
+
+def test_advertisement_configs_must_be_a_list_of_paths(tmp_path: Path) -> None:
+    write_skillsets(tmp_path, '[skillsets.all]\nsources = ["./skills"]\n')
+    write_pyproject(tmp_path, "[tool.skillsets]\nconfigs = 1\n")
+    assert "needs a list of paths in 'configs'" in messages(tmp_path)
+
+
+def test_advertisement_names_a_missing_file(tmp_path: Path) -> None:
+    write_skillsets(tmp_path, '[skillsets.all]\nsources = ["./skills"]\n')
+    write_pyproject(tmp_path, '[tool.skillsets]\nconfigs = ["skillsets/absent.toml"]\n')
+    assert "names a missing file: skillsets/absent.toml" in messages(tmp_path)
+
+
+def test_advertisement_may_not_leave_the_repository(tmp_path: Path) -> None:
+    write_skillsets(tmp_path, '[skillsets.all]\nsources = ["./skills"]\n')
+    write_pyproject(tmp_path, '[tool.skillsets]\nconfigs = ["../elsewhere.toml"]\n')
+    assert "names ../elsewhere.toml outside the repository" in messages(tmp_path)

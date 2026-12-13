@@ -198,6 +198,11 @@ def test_skillsets_machinery(full_project: Path, minimal_project: Path) -> None:
     quality = (full_project / ".config" / "mise" / "conf.d" / "quality.toml").read_text(encoding="utf-8")
     assert "skillsets-validate" in quality
 
+    advertised = (full_project / "pyproject.toml").read_text(encoding="utf-8")
+    assert "[tool.skillsets]" in advertised
+    assert 'configs = ["skillsets.toml"]' in advertised
+    assert "[tool.skillsets]" not in (minimal_project / "pyproject.toml").read_text(encoding="utf-8")
+
 
 def test_disabled_features_are_absent(minimal_project: Path) -> None:
     """Switching a feature off removes its files instead of leaving stubs."""

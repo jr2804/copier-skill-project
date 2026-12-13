@@ -129,6 +129,38 @@ def _check_source(name: str, source: Any, path: Path, root: Path) -> list[Issue]
     return issues
 
 
+def _check_advertisement(root: Path) -> list[Issue]:
+    """Check the [tool.skillsets] configs list in pyproject.toml, when present.
+
+    skillsets-mcp install reads exactly the files that list names, and refuses
+    a missing file, a path outside the repository or a machine-local variant.
+    """
+    pyproject = root / "pyproject.toml"
+    if not pyproject.is_file():
+        return []
+    try:
+        data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as error:
+        return [Issue(ERROR, f"invalid TOML: {error}", pyproject)]
+
+    tool = data.get("tool")
+    table = tool.get("skillsets") if isinstance(tool, dict) else None
+    configs = table.get("configs") if isinstance(table, dict) else None
+    if configs is None:
+        return []
+    if not isinstance(configs, list) or not all(isinstance(entry, str) for entry in configs):
+        return [Issue(ERROR, "[tool.skillsets] needs a list of paths in 'configs'", pyproject)]
+
+    issues: list[Issue] = []
+    for entry in configs:
+        candidate = (root / entry).resolve()
+        if not candidate.is_relative_to(root.resolve()):
+            issues.append(Issue(ERROR, f"[tool.skillsets] names {entry} outside the repository", pyproject))
+        elif not candidate.is_file():
+            issues.append(Issue(ERROR, f"[tool.skillsets] names a missing file: {entry}", pyproject))
+    return issues
+
+
 def _closure(name: str, edges: dict[str, list[str]]) -> set[str]:
     """Return a skillset together with every skillset it includes, transitively."""
     seen = {name}
@@ -247,13 +279,13 @@ def validate_skillsets(root: Path | None = None) -> list[Issue]:
     path = skillsets_path(project_root)
     if not path.is_file():
         return [Issue(ERROR, f"no {SKILLSETS_FILENAME} at the repository root", project_root)]
+    issues: list[Issue] = _check_advertisement(project_root)
 
     try:
         document = tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as error:
         return [Issue(ERROR, f"invalid TOML: {error}", path)]
 
-    issues: list[Issue] = []
     unknown_top = sorted(set(document) - {"skillsets"})
     if unknown_top:
         issues.append(Issue(ERROR, f"unknown top-level key(s): {', '.join(unknown_top)} — expected: skillsets", path))

@@ -113,6 +113,24 @@ A consumer installs the skillsets this repository publishes with:
 uvx skillsets-mcp install <owner>/<repo>
 ```
 
+`install` probes a repository in a fixed order and reads the first pattern
+that matches: `[tool.skillsets] configs` in `pyproject.toml`, then
+`skillsets/*.toml`, `skillsets.toml`, `.config/skillsets.toml`, and
+`.config/skillsets/`. This repository advertises itself explicitly in
+`pyproject.toml`:
+
+```toml
+[tool.skillsets]
+configs = ["skillsets.toml"]
+```
+
+That explicit list wins, so a `skillsets/` directory added later cannot
+silently take over from `skillsets.toml` — list every skillset file there.
+`mise run skillsets-validate` checks the list offline. Plain discovery (no
+`--config`) reads the root `skillsets.toml` too, so `catalog`, `check` and
+`serve` work inside this repository without a flag; a `skillsets/` directory
+is not part of plain discovery and needs `--config skillsets`.
+
 The installed file is self-contained: every skillset is renamed
 `<owner>-<repo>-<skillset>`, git sources are pinned to a commit, local sources
 inside the repository become pinned repository sources, and sources outside the

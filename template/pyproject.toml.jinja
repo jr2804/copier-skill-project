@@ -86,3 +86,12 @@ skip = "*.git,*.venv,.venv,site,dist,.tmp,.cache,htmlcov,.pytest_cache,.ruff_cac
 check-hidden = true
 ignore-words-list = "crate,ser,fpr,nd,fo,ba,te"
 ignore-regex = "https?://|\b[A-Z]+\b"
+
+{%- if include_skillsets %}
+
+[tool.skillsets]
+# What this repository advertises to `skillsets-mcp install`: it reads exactly
+# these files, so a `skillsets/` directory added later cannot silently take over
+# from skillsets.toml. List every skillset file here.
+configs = ["skillsets.toml"]
+{%- endif %}

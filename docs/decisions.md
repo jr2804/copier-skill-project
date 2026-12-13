@@ -241,6 +241,29 @@ the file that declares it, so `skillsets/all.toml` would have to say
 `../skills` (the gap the upstream maintainer pointed out when closing issue
 #1).
 
+**Why the root file, measured against upstream `main` (51712ee):** upstream
+states no recommendation; its README lists all four spellings and its canonical
+example (jr2804/sdo-skills) uses a `skillsets/` directory. `install` probes in
+a fixed order — `pyproject.toml` `[tool.skillsets] configs`, `skillsets/*.toml`,
+`skillsets.toml`, `.config/skillsets.toml`, `.config/skillsets/` — and reads
+every match of the first pattern that hits. Plain discovery (no `--config`) is
+a different list: root `skillsets.toml`, `.config/skillsets.toml`,
+`.config/skillsets/`. So:
+
+| Layout | `install` | plain `catalog`/`serve` |
+| --- | --- | --- |
+| root `skillsets.toml` | found | found |
+| `skillsets/` directory | found | **not found** (needs `--config skillsets`) |
+| both | reads only the directory | reads only the root file |
+
+A repository carrying both spellings therefore serves two different views. The
+root file is the only spelling both paths read, and it needs no `../skills`
+rebasing, which is why the template ships it. The template also writes
+`[tool.skillsets] configs = ["skillsets.toml"]` into `pyproject.toml`: the
+explicit advertisement wins the probe, so a `skillsets/` directory added later
+cannot silently take over, and `skillsets-validate` checks the list offline
+(missing file, path outside the repository, wrong type).
+
 **Why off by default:** a skillset is a distribution decision, not a property
 of every skill repository; the file is small and hand-authored, and the
 machinery (module, script, tests, tasks) is dead weight without it. This keeps
