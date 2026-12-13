@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from {{ package_slug }}.__about__ import __version__
-from {{ package_slug }}.skills import Skill, discover_skills
+from {{ package_slug }}.skills import Skill, discover_skills, repository_root, skills_dir
 
 EXCLUDED_DIRECTORY_NAMES = frozenset({"__pycache__", ".git", "node_modules", ".pytest_cache", ".ruff_cache", ".mypy_cache"})
 EXCLUDED_FILE_NAMES = frozenset({".DS_Store", "Thumbs.db"})
@@ -61,25 +61,49 @@ def _members(skill: Skill, prefix: str) -> list[tuple[Path, str]]:
     return [(skill.directory / relative, f"{prefix}/{relative.as_posix()}") for relative in iter_skill_files(skill.directory)]
 
 
-def bundle_skill(skill: Skill, destination: Path, version: str = __version__) -> Bundle:
+def archive_stem(skill: Skill, root: Path | None = None) -> str:
+    """Return the archive name stem for one skill.
+
+    The path under ``skills/`` joined with dashes, so ``skills/writing/essay``
+    becomes ``writing-essay`` and a top-level skill keeps its own name. Without a
+    ``root`` the frontmatter name is used.
+    """
+    if root is None:
+        return skill.name
+    return "-".join(skill.directory.relative_to(skills_dir(root)).parts)
+
+
+def bundle_skill(skill: Skill, destination: Path, version: str = __version__, root: Path | None = None) -> Bundle:
     """Write one archive containing a single skill directory."""
-    target = destination / f"{skill.name}-{version}.zip"
-    entries = _write_archive(target, _members(skill, skill.name))
+    target = destination / f"{archive_stem(skill, root)}-{version}.zip"
+    entries = _write_archive(target, _members(skill, skill.directory.name))
     return Bundle(path=target, skills=[skill.name], entries=entries)
 
 
 def bundle_all(destination: Path, root: Path | None = None, version: str = __version__) -> list[Bundle]:
-    """Write one archive per skill plus a combined archive; return them all."""
-    skills = discover_skills(root)
+    """Write one archive per skill plus a combined archive; return them all.
+
+    Raises:
+        ValueError: when two skills would produce the same archive name.
+    """
+    base = root or repository_root()
+    skills = discover_skills(base)
     if not skills:
         return []
 
+    stems = [archive_stem(skill, base) for skill in skills]
+    duplicates = sorted({stem for stem in stems if stems.count(stem) > 1})
+    if duplicates:
+        msg = f"two skills would write the same archive: {', '.join(duplicates)}"
+        raise ValueError(msg)
+
     destination.mkdir(parents=True, exist_ok=True)
-    bundles = [bundle_skill(skill, destination, version) for skill in skills]
+    bundles = [bundle_skill(skill, destination, version, base) for skill in skills]
 
     members: list[tuple[Path, str]] = []
     for skill in skills:
-        members.extend(_members(skill, f"skills/{skill.name}"))
+        relative = skill.directory.relative_to(skills_dir(base)).as_posix()
+        members.extend(_members(skill, f"skills/{relative}"))
     combined = destination / f"skills-{version}.zip"
     bundles.append(Bundle(path=combined, skills=[skill.name for skill in skills], entries=_write_archive(combined, members)))
     return bundles

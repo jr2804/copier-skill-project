@@ -44,6 +44,7 @@ FULL_ANSWERS = {
     "include_mcp_tasks": True,
     "feature_groups": "authoring,coding,docs",
     "include_portable_plugin": True,
+    "include_skillsets": True,
 }
 
 MINIMAL_ANSWERS = {
@@ -67,6 +68,7 @@ MINIMAL_ANSWERS = {
     "include_quality_tasks": False,
     "include_mcp_tasks": False,
     "include_portable_plugin": False,
+    "include_skillsets": False,
 }
 
 
@@ -114,6 +116,7 @@ def test_answers_are_recorded(full_project: Path) -> None:
     assert recorded["project_slug"] == "demo-skills"
     assert recorded["include_mcp_tasks"] is True
     assert recorded["include_portable_plugin"] is True
+    assert recorded["include_skillsets"] is True
 
 
 def test_example_skill_is_scaffolded(full_project: Path, minimal_project: Path) -> None:
@@ -176,6 +179,26 @@ def test_tooling_and_tests_are_present(full_project: Path) -> None:
     assert (full_project / "docs" / "publishing.md").is_file()
 
 
+def test_skillsets_machinery(full_project: Path, minimal_project: Path) -> None:
+    """`include_skillsets` ships the declaration, its validator and its tasks."""
+    for relative in (
+        "skillsets.toml",
+        "src/demo_skills/skillsets.py",
+        "scripts/validate_skillsets.py",
+        "tests/test_skillsets.py",
+        ".config/mise/conf.d/skillsets.toml",
+    ):
+        assert (full_project / relative).is_file()
+        assert not (minimal_project / relative).exists()
+
+    declared = (full_project / "skillsets.toml").read_text(encoding="utf-8")
+    assert "[skillsets.all]" in declared
+    assert 'sources = ["./skills"]' in declared
+
+    quality = (full_project / ".config" / "mise" / "conf.d" / "quality.toml").read_text(encoding="utf-8")
+    assert "skillsets-validate" in quality
+
+
 def test_disabled_features_are_absent(minimal_project: Path) -> None:
     """Switching a feature off removes its files instead of leaving stubs."""
     assert (minimal_project / "solo_skill" / "skills.py").is_file()
@@ -190,6 +213,8 @@ def test_disabled_features_are_absent(minimal_project: Path) -> None:
     assert not (minimal_project / "tests" / "test_cli.py").exists()
     assert not (minimal_project / ".config/mise/conf.d/skills.toml").exists()
     assert not (minimal_project / ".config/mise/conf.d/mcp.toml").exists()
+    assert not (minimal_project / "skillsets.toml").exists()
+    assert not (minimal_project / "solo_skill" / "skillsets.py").exists()
 
 
 @pytest.mark.parametrize("fixture", ["full_project", "minimal_project"])

@@ -12,7 +12,10 @@ _subdirectory: template
 _templates_suffix: .jinja
 _preserve_symlinks: true
 _answers_file: .copier-answers.yml
-_skip_if_exists: []
+# skillsets.toml is hand-authored after the first render (categories, external
+# sources), so an update must never overwrite the author's version.
+_skip_if_exists:
+  - "skillsets.toml"
 _jinja_extensions:
   - jinja2.ext.do
   - copier_template_extensions.TemplateExtensionLoader
@@ -35,6 +38,12 @@ _exclude:
   # Exclude the portable plugin manifest unless requested. There is no
   # Claude-specific `.claude-plugin/` or marketplace manifest in this template.
   - "{% if not include_portable_plugin %}plugin.json{% endif %}"
+  # Exclude the skillsets declaration and its tooling unless requested
+  - "{% if not include_skillsets %}skillsets.toml{% endif %}"
+  - "{% if not include_skillsets %}src/{{package_slug}}/skillsets.py{% endif %}"
+  - "{% if not include_skillsets %}scripts/validate_skillsets.py{% endif %}"
+  - "{% if not include_skillsets %}tests/test_skillsets.py{% endif %}"
+  - "{% if not include_skillsets %}.config/mise/conf.d/skillsets.toml{% endif %}"
   # Exclude docs when enable_docs is false
   - "{% if not enable_docs %}docs{% endif %}"
   # NOTE: only the docs-only generator is excluded; scripts/validate_skills.py
@@ -143,6 +152,11 @@ license:
 include_portable_plugin:
   type: bool
   help: Generate a vendor-neutral Agent Plugins manifest (root plugin.json, agent-plugins.org 1.0.0) for Codex/ChatGPT-style clients
+  default: false
+
+include_skillsets:
+  type: bool
+  help: Declare skillsets (root skillsets.toml) that skillsets-mcp can serve over MCP, grouping local skills by directory and optionally external repositories
   default: false
 python_version:
   type: str
@@ -266,6 +280,10 @@ _message_after_copy: |
 
   Dev skills for developing your own skill (optional):
     mise run add-skills      # installs what is enabled in .config/mise/data/*.csv
+  {% if include_skillsets %}
+  Skillsets (optional, hand-authored from here on):
+    mise run skillsets-validate   # check skillsets.toml offline
+  {% endif %}
 
   Details: README.md and docs/authoring.md.
 

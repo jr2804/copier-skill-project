@@ -7,6 +7,10 @@
 - Published skills live in `skills/<name>/SKILL.md`; `skills/AGENTS.md` is their
   local contract and the child DOX node for that subtree. Start new skills from
   the reference: `cp -r skills/example skills/<new-name>`, then rewrite it.
+- A skill may live in a category directory (`skills/<category>/<name>/`), at
+  most three levels below `skills/`. A directory that holds a `SKILL.md` is one
+  skill and shadows everything below it, and skill names are unique across the
+  whole repository.
 - Keep skills portable: no imports of `{{ package_slug }}`, scripts use PEP 723
   inline metadata and run with `uv run`. Lean tests live inside the skill
   directory (`tests/`) and are collected by the repository suite.
@@ -14,8 +18,15 @@
 - Before claiming a skill change is done: `mise run skills-validate-strict`,
   `mise run skills-check` (independent linter; warnings are advisory),
   `mise run test`, and an entry under `Unreleased` in `CHANGELOG.md`.
+{%- if include_skillsets %}
+- Before claiming a skillsets change is done: `mise run skillsets-validate-strict`.
+{%- endif %}
 - Repository tooling (validator, bundler) lives in `{{ package_slug }}` and
   `scripts/` — that code is yours to change, and it is covered by `tests/`.
+{%- if include_skillsets %}
+- `skillsets.toml` declares the skill sets this repository serves over MCP. It is
+  hand-authored after the first render: `copier update` never overwrites it.
+{%- endif %}
 
 ## DOX — self-documenting AGENTS.md hierarchy
 
@@ -120,6 +131,7 @@ Top-level boundaries in this project:
 {% else -%}
 - `{{ package_slug }}/` (primary package code)
 {% endif -%}
+- `skills/` (published skills; child contract `skills/AGENTS.md`)
 - `tests/` (test suite)
 {%- if enable_docs %}
 - `docs/` (documentation)

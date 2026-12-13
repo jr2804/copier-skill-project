@@ -99,10 +99,12 @@ my-skills/
 ├── src/my_skills/
 │   ├── skills.py                  # frontmatter, link and script validation
 │   ├── bundling.py                # dist/<skill>-<version>.zip archives
+│   ├── skillsets.py               # offline skillsets.toml validation (if include_skillsets)
 │   └── cli/                       # list-skills, validate-skills, bundle-skills (if enable_cli)
 ├── scripts/                       # thin entry points for mise tasks and CI
 ├── tests/                         # pytest suite over tooling + authored skills
 ├── docs/                          # authoring + publishing guides, Zensical (if enable_docs)
+├── skillsets.toml                 # named skill sets for skillsets-mcp (if include_skillsets)
 ├── plugin.json                    # optional portable Agent Plugins 1.0.0 manifest
 ├── pyproject.toml  uv.lock  ruff.toml  ty.toml  .config/mise/
 ├── skill-check.config.json        # second-opinion linter configuration
@@ -114,6 +116,10 @@ Skills are **hand-authored**: the template ships one complete example
 needed to add a skill — it is a file operation, validated by
 `mise run skills-validate` and collected by the repository test suite.
 
+One skill, several side by side, or several grouped in category directories
+(`skills/<category>/<name>/SKILL.md`, up to three levels deep) all work;
+a category directory is also what a skillset names as one source.
+
 ## Questions that matter
 
 | Question | Default | Controls |
@@ -122,6 +128,7 @@ needed to add a skill — it is a file operation, validated by
 | `enable_cli` | `false` | Cyclopts CLI (`list-skills`, `validate-skills`, `bundle-skills`) and its tests |
 | `enable_docs` | `true` | `docs/` site, `zensical.toml`, docs CI job |
 | `include_portable_plugin` | `false` | root `plugin.json` (vendor-neutral Agent Plugins 1.0.0) |
+| `include_skillsets` | `false` | root `skillsets.toml` plus its offline validator and `skillsets-*` tasks |
 | `include_github_actions` | `false` | `ci.yml` (quality, skills, tests), `docs.yml` (Pages) and `release.yml` |
 | `release_versioning` | `tag` | tag-based or calendar versioning in CI |
 | `include_mcp_tasks` | `true` | dev-skill/MCP machinery: `add-skills`/`add-mcp-servers` mise tasks + CSV catalogues |
@@ -156,6 +163,10 @@ behave exactly as they do there.
   skill directory minus `tests/`, `evals/`, VCS and cache directories, so what
   installs is exactly what the agent reads. Installed skills stay well under the
   25 MiB / 1000 file caps the skills CLI enforces.
+- **Layout rules a consumer can see**: skills may sit under category
+  directories up to three levels deep (the depth `skillsets-mcp` scans), a skill
+  nested inside another skill or below that depth is an error, and skill names
+  must be unique across the repository.
 - **A second, independent linter**: [skill-check](https://github.com/thedaviddias/skill-check)
   runs in CI as `mise run skills-check` (errors fail, warnings advisory) and
   reports 0-100 quality scores per skill; `skills-check-fix` applies its safe

@@ -182,6 +182,83 @@ functionality without it.
 **Open:** none — these are cheap to flip per project and `copier update` keeps
 them consistent.
 
+## 9. Skills may be grouped in category directories
+
+**Decision:** discovery walks `skills/` up to three levels deep
+(`MAX_SKILL_DEPTH`), a directory containing `SKILL.md` is one skill and
+shadows everything below it, and skill names must be unique across the whole
+repository. Per-skill archives are named from the path under `skills/` joined
+with dashes (`skills/writing/essay` -> `writing-essay-<version>.zip`); the
+combined archive keeps the category path.
+
+**Why:** a repository with twenty skills is unreadable as a flat list, and a
+category directory is exactly what a skillset can name as one source. The depth
+limit and the shadowing rule are copied from `skillsets-mcp`'s source scanner
+(`catalog.py`: one skill if the path holds `SKILL.md`, otherwise a container
+scanned `MAX_DEPTH = 3`, shallowest wins) so that what this repository
+publishes is what a consumer's server can actually see. Uniqueness is the
+server's rule too: duplicate skill names across a skillset closure are an
+error, never a shadow.
+
+**Consequences:**
+
+- The validator reports what a consumer would silently miss: a skill nested
+  inside another skill (shadowed), a skill below the depth limit, a directory
+  that holds no skill at all (warning), and a duplicated name.
+- `pyproject.toml` uses `--import-mode=importlib`, because two skills may
+  both ship `tests/test_cli.py` and pytest's default prepend mode refuses
+  duplicate module basenames (verified: collection error without it).
+- `skill-check.config.json` turns `frontmatter.name_matches_directory` off.
+  skill-check derives a skill's directory from the first path segment below a
+  configured root, so for `skills/writing/essay/SKILL.md` it compares
+  `name: essay` against `writing` and fails — with or without the category
+  added to `roots` (verified against `skill-check@latest`). The in-repo
+  validator enforces the leaf-directory rule instead, and every other
+  skill-check rule stays on.
+- Two skills whose paths join to the same archive stem (`skills/writing/essay`
+  and `skills/writing-essay`) are refused by the bundler rather than silently
+  overwriting each other.
+
+**Open:** none. Flat repositories are unaffected: a top-level skill keeps its
+own name in every archive.
+
+## 10. Skillsets are an opt-in declaration, never generated content
+
+**Decision:** a new answer `include_skillsets` (default **off**) ships a root
+`skillsets.toml` plus an offline validator (`{{package_slug}}.skillsets`,
+`scripts/validate_skillsets.py`, tasks `skillsets-validate` /
+`skillsets-validate-strict` / `skillsets-check`). `skillsets.toml` is listed
+in `_skip_if_exists`: it is rendered once and is the author's file afterwards.
+
+**Why:** `skillsets-mcp` (jr2804/skillsets-mcp) serves named sets of skill
+sources over MCP, so a host reads skills where they live instead of copying
+them. A repository advertises its skillsets the way `install` probes for them:
+`pyproject.toml` `[tool.skillsets] configs` -> `skillsets/*.toml` ->
+`skillsets.toml` -> `.config/skillsets/*.toml`. The root file is the only one
+of those that is also read by the tool's own project-level discovery and needs
+no `../skills` rebasing — a relative source resolves against the directory of
+the file that declares it, so `skillsets/all.toml` would have to say
+`../skills` (the gap the upstream maintainer pointed out when closing issue
+#1).
+
+**Why off by default:** a skillset is a distribution decision, not a property
+of every skill repository; the file is small and hand-authored, and the
+machinery (module, script, tests, tasks) is dead weight without it. This keeps
+decision 2 intact: no answer ever names a published skill or a skillset.
+
+**What the offline validator checks** (no network, so it can be the CI gate):
+the `[skillsets.<name>]` schema and its four keys, source tables
+(`path`/`ref`/`optional`), relative paths resolved against the declaring
+file and contained in the repository (what `install` refuses), no `ref` on a
+local path, `include` targets that exist without duplicates or cycles, and a
+warning when a local source holds no `SKILL.md`. Remote sources are accepted
+as written; `skillsets-mcp sync` resolves them.
+
+**Not adopted:** generating a skillset per category (categories are
+hand-authored, so the template cannot know them), and a `skillsets/`
+directory (kept as the documented alternative for repositories that prefer one
+file per skillset — it needs `../skills`).
+
 ## Decisions reviewed by Jev (TypeSafe), 2026-11-05
 
 The six open questions were sent as one batched request (the full document as

@@ -18,6 +18,13 @@ Kept compact — agents hallucinate less when they know where definitions live.
 | CLI entry points       | `{% if layout == "src" %}src/{% endif %}{{ package_slug }}/cli/`            | `app.py` (Cyclopts app), `args.py`, `commands.py` |
 {%- endif %}
 | Test suite             | `tests/`                                                        | `test_*.py`, `conftest.py`                      |
+| Skill discovery        | `{% if layout == "src" %}src/{% endif %}{{ package_slug }}/skills.py`    | `MAX_SKILL_DEPTH`, `SKILL_FILENAME`, `NAME_PATTERN` |
+| Archive naming         | `{% if layout == "src" %}src/{% endif %}{{ package_slug }}/bundling.py`  | `archive_stem`, `EXCLUDED_TOP_LEVEL_DIRS`       |
+{%- if include_skillsets %}
+| Skillset declaration   | `skillsets.toml`                                                | `[skillsets.<name>]`, `sources`, `include`      |
+| Skillset validation    | `{% if layout == "src" %}src/{% endif %}{{ package_slug }}/skillsets.py`  | `SKILLSET_KEYS`, `SOURCE_KEYS`                  |
+| Skillset tasks         | `.config/mise/conf.d/skillsets.toml`                            | `[tasks.skillsets-validate]`, ...              |
+{%- endif %}
 | Project metadata       | `pyproject.toml`                                                | `[project]`, `[tool.pytest.ini_options]`        |
 | Linter/formatter       | `ruff.toml`                                                     | Ruff rule selection, line length                |
 | Type checker           | `ty.toml`                                                       | ty strictness                                   |
@@ -36,5 +43,7 @@ Kept compact — agents hallucinate less when they know where definitions live.
 - **Python package** (`package_slug`): snake_case (`my_project`)
 - **Layout**: `{% if layout == "src" %}src/{{ package_slug }}/{% else %}{{ package_slug }}/{% endif %}`
 - **Test files**: `test_<module>.py`
+- **Archive stem**: the path under `skills/` joined with dashes (`writing/essay` ->
+  `writing-essay`)
 - **Template files** (in source template): `filename.ext.jinja` — the `.jinja`
   suffix is stripped on generation

@@ -35,6 +35,11 @@ complete, working reference:
 cp -r skills/example skills/<your-skill-name>   # then rewrite it
 ```
 
+Skills may also be grouped in category directories
+(`skills/<category>/<name>/SKILL.md`), at most three levels deep. A directory
+that holds a `SKILL.md` is one skill and shadows everything below it, and
+skill names are unique across the repository.
+
 ## Install
 
 ```bash
@@ -83,13 +88,39 @@ the repository package.
 - Publishing and versioning: [`docs/publishing.md`]({% if enable_docs %}docs/publishing.md{% else %}README.md#publishing{% endif %})
 
 The repository package (`{{ package_slug }}`) holds the tooling around the
-skills: frontmatter validation, link checks, and archive bundling. It is the
-gate (`skills-validate` enforces exactly the spec rules this repository
+skills: frontmatter validation, link checks, layout checks (category
+directories, depth, unique names) and archive bundling. It is the gate
+(`skills-validate` enforces exactly the spec rules this repository
 promises); [skill-check](https://github.com/thedaviddias/skill-check) runs
 next to it as an independent second opinion with quality scores and safe
 automatic fixes, configured in `skill-check.config.json`.
 
-## Tasks
+{% if include_skillsets %}## Skillsets
+
+`skillsets.toml` declares named sets of skill sources that
+[skillsets-mcp](https://github.com/jr2804/skillsets-mcp) serves over MCP, so a
+host reads the skills where they live instead of copying them into every
+project:
+
+```toml
+[skillsets.all]
+title = "{{ project_title }}"
+description = "{{ description }}"
+sources = ["./skills"]
+```
+
+A source is a local path, a git shorthand (`owner/repo[/sub/dir][@ref]`), a URL
+or a table (`{ path = "...", ref = "...", optional = true }`); a relative path
+resolves against the directory of the file that declares it, and a skillset may
+`include` other skillsets. A consumer installs the skillsets this repository
+publishes with `uvx skillsets-mcp install <owner>/<repo>`.
+
+The file belongs to you after the first render — `copier update` never
+overwrites it. `mise run skillsets-validate` checks it offline,
+`mise run skillsets-check` resolves it with `skillsets-mcp`. Details:
+[`docs/publishing.md`]({% if enable_docs %}docs/publishing.md{% else %}README.md#publishing{% endif %})
+
+{% endif %}## Tasks
 
 | Task | What it does |
 |------|--------------|
@@ -97,11 +128,16 @@ automatic fixes, configured in `skill-check.config.json`.
 {%- if include_quality_tasks %}
 | `mise test` | pytest with a 100% coverage gate |
 {%- endif %}
-| `mise run skills-validate` | validate every `SKILL.md` (frontmatter, links, scripts) |
+| `mise run skills-validate` | validate every `SKILL.md` (frontmatter, links, scripts, layout) |
 | `mise run skills-validate-strict` | same, failing on warnings (CI) |
 | `mise run skills-check` | second opinion from [skill-check](https://github.com/thedaviddias/skill-check): rule set, 0-100 scores |
 | `mise run skills-check-fix` | apply skill-check's safe automatic fixes |
-| `mise run skills-bundle` | build `dist/<skill>-<version>.zip` archives |
+| `mise run skills-bundle` | build `dist/<skill>-<version>.zip` archives (a nested skill becomes `<category>-<skill>-<version>.zip`) |
+{%- if include_skillsets %}
+| `mise run skillsets-validate` | validate `skillsets.toml` offline (schema, local sources, include graph) |
+| `mise run skillsets-validate-strict` | same, failing on warnings (CI) |
+| `mise run skillsets-check` | resolve every skillset with `skillsets-mcp` (reads its cache, never the network) |
+{%- endif %}
 {%- if include_lint_tasks %}
 | `mise lint` | ruff + ty + codespell |
 {%- endif %}
@@ -138,14 +174,14 @@ uv run {{ project_slug }} --version
 
 ```text
 {{ project_slug }}/
-├── skills/                     # published skills, one directory each
+├── skills/                     # published skills, flat or in category directories
 │   ├── AGENTS.md               # authoring rules for agents
 │   ├── example/                # working reference skill: copy, rewrite, delete
 │   │   ├── SKILL.md
 │   │   ├── scripts/            # portable PEP 723 scripts
 │   │   └── tests/              # lean tests, repository-only
 │   └── <skill>/                # your skills — same shape as example/
-├── scripts/                    # validate_skills.py, bundle_skills.py
+├── scripts/                    # validate_skills.py, bundle_skills.py{% if include_skillsets %}, validate_skillsets.py{% endif %}
 {%- if enable_docs %}
 ├── docs/                       # Zensical documentation
 {%- endif %}
@@ -160,6 +196,9 @@ uv run {{ project_slug }} --version
 ├── .github/workflows/          # CI + release workflows
 {%- endif %}
 ├── .copier-answers.yml         # template version tracking
+{%- if include_skillsets %}
+├── skillsets.toml              # named skill sets for skillsets-mcp
+{%- endif %}
 └── pyproject.toml
 ```
 
@@ -175,6 +214,9 @@ uv run {{ project_slug }} --version
 | Testing | [pytest](https://pytest.org/) | 100% coverage gate |
 {%- if enable_cli %}
 | CLI | [Cyclopts](https://cyclopts.readthedocs.io/) | typed commands + completion |
+{%- endif %}
+{%- if include_skillsets %}
+| Skillsets | [skillsets-mcp](https://github.com/jr2804/skillsets-mcp) | named skill sets served over MCP |
 {%- endif %}
 | Spell check | [codespell](https://github.com/codespell-project/codespell) | code and doc spelling |
 {%- if enable_docs %}

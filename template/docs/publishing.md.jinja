@@ -46,11 +46,79 @@ git push --tags
 - `dist/<skill>-<version>.zip` — one installable skill (`<skill>/SKILL.md`, ...)
 - `dist/skills-<version>.zip` — every skill under a `skills/` prefix
 
+A skill in a category directory is named after its path under `skills/`, joined
+with dashes: `skills/writing/essay` becomes `dist/writing-essay-<version>.zip`,
+a top-level skill keeps `dist/<skill>-<version>.zip`. The combined archive keeps
+the category path (`skills/writing/essay/SKILL.md`), the per-skill archive holds
+the skill under its leaf directory (`essay/SKILL.md`). Two skills whose paths
+join to the same name — `skills/writing/essay` and `skills/writing-essay` — are
+refused rather than silently overwriting each other.
+
 Archives exclude caches (`__pycache__`, `*.pyc`, `.DS_Store`) and the
 repository-only directories `tests/` and `evals/`. Installed skills are capped
 at 25 MiB / 1000 files by the skills CLI, so keep fixtures lean.
 
-## Discoverability
+{% if include_skillsets %}## Skillsets
+
+A **skillset** is a named set of skill sources that
+[skillsets-mcp](https://github.com/jr2804/skillsets-mcp) serves over MCP, so a
+host reads the skills where they already live instead of copying them into every
+project. This repository declares its skillsets in `skillsets.toml` at the
+root:
+
+```toml
+[skillsets.all]
+title = "{{ project_title }}"
+description = "{{ description }}"
+sources = ["./skills"]
+```
+
+One `[skillsets.<name>]` table per skillset, with four keys:
+
+| Key | Meaning |
+|-----|---------|
+| `sources` | where the skills live |
+| `include` | other skillsets to compose in |
+| `title` | display name of the set |
+| `description` | one line about the set |
+
+A source is one of:
+
+- a local path — absolute, `./…`, `../…` or `~/…`; a relative path resolves
+  against the directory of the file that declares it, so `./skills` at the
+  repository root is this repository's skills
+- a git shorthand — `owner/repo`, `owner/repo/sub/dir`, optionally `@ref`
+- a URL — `https://…` or `git@host:…`
+- a table — `{ path = "…", ref = "…", optional = true }`
+
+A source directory is scanned up to three levels deep, so a category directory
+is a source of its own (`sources = ["./skills/writing"]`). A local path may
+not pin a `ref`; `include` must name declared skillsets, without duplicates or
+cycles.
+
+`skillsets.toml` is rendered once and then belongs to you: copier lists it in
+`_skip_if_exists`, so `copier update` never overwrites it.
+
+Two checks, one gate. `mise run skillsets-validate` validates the file
+offline — schema, local sources, include graph — and never touches the network;
+it is part of `mise run all`, and CI runs `mise run skillsets-validate-strict`,
+which fails on warnings too. `mise run skillsets-check` runs the real resolver,
+`uvx skillsets-mcp check --config skillsets.toml`, which reads the skillsets-mcp
+cache and never the network either: run `uvx skillsets-mcp sync` first when a
+skillset names a git source.
+
+A consumer installs the skillsets this repository publishes with:
+
+```bash
+uvx skillsets-mcp install <owner>/<repo>
+```
+
+The installed file is self-contained: every skillset is renamed
+`<owner>-<repo>-<skillset>`, git sources are pinned to a commit, local sources
+inside the repository become pinned repository sources, and sources outside the
+repository are refused.
+
+{% endif %}## Discoverability
 
 - Add the repository to a directory listing such as `skills.sh`
   (`https://skills.sh/b/<owner>/<repo>` badge once indexed — the README

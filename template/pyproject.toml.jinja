@@ -64,7 +64,9 @@ testpaths = ["tests", "skills"]  # skills: the lean tests inside each skill dire
 pythonpath = ["{% if layout == 'src' %}src{% else %}.{% endif %}", "tests"]
 cache_dir = "tests/test-cache"
 # Coverage runs on every `pytest` call; `[tool.coverage.report]` enforces the gate.
-addopts = "-v --tb=short --cov={{ package_slug }} --cov-report=term-missing"
+# importlib import mode: two skills may both ship a `tests/test_cli.py`, and the
+# default prepend mode refuses duplicate module basenames.
+addopts = "-v --tb=short --import-mode=importlib --cov={{ package_slug }} --cov-report=term-missing"
 
 [tool.coverage.run]
 source = ["{{ package_slug }}"]
