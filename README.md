@@ -8,14 +8,8 @@
 > the `skills/<name>/SKILL.md` layout together with the validation, testing,
 > docs and release tooling that make a skill worth installing.
 
-<!--
-  Static CI badge on purpose: GitHub's own badge URL returns 404 while this
-  repository is private (verified 2026-12-09). At public launch, replace the
-  `src` below with
-  https://github.com/jr2804/copier-skill-project/actions/workflows/ci.yml/badge.svg
--->
 <p align="center">
-  <a href="https://github.com/jr2804/copier-skill-project/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/badge/ci-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white"></a>
+  <a href="https://github.com/jr2804/copier-skill-project/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/jr2804/copier-skill-project/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
   <a href="https://copier.readthedocs.io/"><img alt="Copier 9.5+" src="https://img.shields.io/badge/copier-9.5%2B-1a1a2e"></a>
   <a href="https://www.python.org/"><img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776ab?logo=python"></a>
