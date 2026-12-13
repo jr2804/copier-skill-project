@@ -81,6 +81,7 @@ def render(destination: Path, answers: dict[str, object]) -> Path:
         defaults=True,
         unsafe=True,
         quiet=True,
+        vcs_ref="HEAD",
     )
     return destination
 

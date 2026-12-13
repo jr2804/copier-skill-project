@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Print the next CalVer tag (YYYY.MM.N, 0-indexed monthly patch counter)
+# for the current git repository.
+#
+# Env:
+#   CALVER_YEAR   4-digit year override (default: current UTC year)
+#   CALVER_MONTH  2-digit month override (default: current UTC month)
+set -euo pipefail
+
+year="${CALVER_YEAR:-$(date -u +%Y)}"
+month="${CALVER_MONTH:-$(date -u +%m)}"
+
+if ! [[ "$year" =~ ^[0-9]{4}$ && "$month" =~ ^(0[1-9]|1[0-2])$ ]]; then
+	echo "Invalid CALVER_YEAR/CALVER_MONTH: ${year}.${month}" >&2
+	exit 1
+fi
+
+prefix="${year}.${month}."
+highest="$(
+	git tag --list "${prefix}*" \
+		| awk -v p="$prefix" '
+			index($0, p) == 1 {
+				rest = substr($0, length(p) + 1)
+				if (rest ~ /^[0-9]+$/) print rest
+			}
+		' \
+		| sort -n \
+		| tail -n 1
+)"
+
+if [ -z "$highest" ]; then
+	next=0
+else
+	next="$((10#$highest + 1))"
+fi
+
+version="${prefix}${next}"
+while git rev-parse -q --verify "refs/tags/${version}" >/dev/null; do
+	next="$((next + 1))"
+	version="${prefix}${next}"
+done
+
+printf '%s\n' "$version"

@@ -15,6 +15,7 @@ a Python toolchain that validates and packages those skills.
 | `data/*.csv`          | Dev-feature catalogues read by the `feature_groups` question default.       |
 | `tests/test_render.py`| Renders the template twice (maximal and minimal answers) and asserts the result. |
 | `scripts/upstream-diff`| Diffs `template/` against a fresh copier-uv-plus checkout.                 |
+| `scripts/next-calver-tag`| Computes the next `YYYY.MM.N` (0-indexed monthly) tag used by CI.        |
 | `docs/decisions.md`   | Design decisions and open questions. Read before changing behaviour.        |
 
 ## Rules
@@ -48,7 +49,7 @@ a Python toolchain that validates and packages those skills.
 ```bash
 uv run pytest                      # render both answer sets and check the result
 MISE_AUTO_INSTALL=0 mise x uv@latest -- uv run pytest   # when uv is not on PATH
-copier copy --trust --defaults --data-file answers.yml . /tmp/render
+copier copy --trust --defaults --vcs-ref HEAD --data-file answers.yml . /tmp/render
 mise run upstream-diff             # vendored-vs-upstream divergence report
 mise run test                      # full quality gate, if mise is available
 ```

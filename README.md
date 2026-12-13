@@ -209,6 +209,11 @@ when it should and disappears when its answer is off, greps for unrendered
 Jinja, and runs the generated project's own pytest suite — including the tests
 inside `skills/example/` — with its 100% coverage gate.
 
+Releases are automated CalVer tags (`YYYY.MM.N`, 0-indexed per month in UTC)
+pushed by the `tag` job in `.github/workflows/ci.yml` after the render tests
+pass on `main`. Annotated git tags are all Copier needs to resolve the latest
+version — no GitHub Releases are created automatically.
+
 ## Updating a generated project
 
 ```bash
