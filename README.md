@@ -1,8 +1,7 @@
 # copier-skill-project
 
-<!-- BANNER: 21:9 hero image, centered, width=100% -->
 <p align="center">
-  <img src="assets/icon.svg" width="64" height="64" alt="">
+  <img src="assets/readme/banner.jpg" alt="copier-skill-project — Copier template for agent-skill repositories" width="100%">
 </p>
 
 > A Copier template for repositories that publish **agent skills** — it renders
