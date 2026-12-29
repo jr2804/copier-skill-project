@@ -20,10 +20,10 @@ Kept compact — agents hallucinate less when they know where definitions live.
 | Test suite             | `tests/`                                                        | `test_*.py`, `conftest.py`                      |
 | Skill discovery        | `{% if layout == "src" %}src/{% endif %}{{ package_slug }}/skills.py`    | `MAX_SKILL_DEPTH`, `SKILL_FILENAME`, `NAME_PATTERN` |
 | Archive naming         | `{% if layout == "src" %}src/{% endif %}{{ package_slug }}/bundling.py`  | `archive_stem`, `EXCLUDED_TOP_LEVEL_DIRS`       |
-{%- if include_skillsets %}
-| Skillset declaration   | `skillsets.toml`                                                | `[skillsets.<name>]`, `sources`, `include`      |
-| Skillset validation    | `{% if layout == "src" %}src/{% endif %}{{ package_slug }}/skillsets.py`  | `SKILLSET_KEYS`, `SOURCE_KEYS`                  |
-| Skillset tasks         | `.config/mise/conf.d/skillsets.toml`                            | `[tasks.skillsets-validate]`, ...              |
+{%- if skillsets_layout != 'none' %}
+| Skillset declaration   | {% if skillsets_layout == 'file' %}`skillsets.toml`{% else %}`skillsets/*.toml` (`{{ project_slug }}.toml` first){% endif %} | `[skillsets.<name>]`, `sources`, `include` |
+| Skillset validation    | `uv run skillsets-mcp validate` (dev dependency)                | schema, local sources, include graph            |
+| Skillset tasks         | `.config/mise/conf.d/skillsets.toml`                            | `skillsets-validate`, `skillsets-check`, `skillsets-sync` |
 {%- endif %}
 | Project metadata       | `pyproject.toml`                                                | `[project]`, `[tool.pytest.ini_options]`        |
 | Linter/formatter       | `ruff.toml`                                                     | Ruff rule selection, line length                |

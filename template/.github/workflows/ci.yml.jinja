@@ -88,9 +88,9 @@ jobs:
 
     - name: Validate skills
       run: mise run skills-validate-strict
-{% if include_skillsets %}
+{% if skillsets_layout != 'none' %}
     - name: Validate skillsets
-      run: mise run skillsets-validate-strict
+      run: mise run skillsets-validate
 {% endif %}
     - name: Lint skills (skill-check)
       run: mise run skills-check

@@ -27,6 +27,9 @@ dev = [
     "pytest>=8.0.0",
     "pytest-cov>=5.0.0",
     "types-pyyaml>=6.0.12",
+{%- if skillsets_layout != 'none' %}
+    "skillsets-mcp>=2026.12.18",
+{%- endif %}
 {%- if enable_docs %}
     "zensical>=0.0.26",
     "mkdocstrings[python]>=0.29",
@@ -87,11 +90,4 @@ check-hidden = true
 ignore-words-list = "crate,ser,fpr,nd,fo,ba,te"
 ignore-regex = "https?://|\b[A-Z]+\b"
 
-{%- if include_skillsets %}
 
-[tool.skillsets]
-# What this repository advertises to `skillsets-mcp install`: it reads exactly
-# these files, so a `skillsets/` directory added later cannot silently take over
-# from skillsets.toml. List every skillset file here.
-configs = ["skillsets.toml"]
-{%- endif %}

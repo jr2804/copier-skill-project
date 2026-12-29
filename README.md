@@ -94,12 +94,13 @@ my-skills/
 ├── src/my_skills/
 │   ├── skills.py                  # frontmatter, link and script validation
 │   ├── bundling.py                # dist/<skill>-<version>.zip archives
-│   ├── skillsets.py               # offline skillsets.toml validation (if include_skillsets)
 │   └── cli/                       # list-skills, validate-skills, bundle-skills (if enable_cli)
 ├── scripts/                       # thin entry points for mise tasks and CI
 ├── tests/                         # pytest suite over tooling + authored skills
 ├── docs/                          # authoring + publishing guides, Zensical (if enable_docs)
-├── skillsets.toml                 # named skill sets for skillsets-mcp (if include_skillsets)
+├── skillsets.toml                 # named skill sets for skillsets-mcp (if skillsets_layout=file)
+├── skillsets/                     # one file per skill set (if skillsets_layout=directory)
+│   └── <project-slug>.toml
 ├── plugin.json                    # optional portable Agent Plugins 1.0.0 manifest
 ├── pyproject.toml  uv.lock  ruff.toml  ty.toml  .config/mise/
 ├── skill-check.config.json        # second-opinion linter configuration
@@ -123,7 +124,7 @@ a category directory is also what a skillset names as one source.
 | `enable_cli` | `false` | Cyclopts CLI (`list-skills`, `validate-skills`, `bundle-skills`) and its tests |
 | `enable_docs` | `true` | `docs/` site, `zensical.toml`, docs CI job |
 | `include_portable_plugin` | `false` | root `plugin.json` (vendor-neutral Agent Plugins 1.0.0) |
-| `include_skillsets` | `false` | root `skillsets.toml` plus its offline validator and `skillsets-*` tasks |
+| `skillsets_layout` | `none` | `none`, `file` (root `skillsets.toml`) or `directory` (`skillsets/<project-slug>.toml`, one file per skillset); adds `skillsets-mcp` dev dependency and `skillsets-*` tasks |
 | `include_github_actions` | `false` | `ci.yml` (quality, skills, tests), `docs.yml` (Pages) and `release.yml` |
 | `release_versioning` | `tag` | tag-based or calendar versioning in CI |
 | `include_mcp_tasks` | `true` | dev-skill/MCP machinery: `add-skills`/`add-mcp-servers` mise tasks + CSV catalogues |
@@ -180,10 +181,11 @@ For **this template** (and for Copier itself):
   and CSV readers): `uvx --with copier-templates-extensions copier ...`
 - Copier 9.5+ (`_min_copier_version` in `copier.yml`)
 
-**Generated projects** default to `python_version: "3.13"`; the answer only
-accepts 3.13 or newer, and `requires-python` in the rendered `pyproject.toml`
-follows it. In generated projects, `uv` and `mise` are mandatory — there is no
-`requirements.txt` fallback.
+**Generated projects** default to `python_version: "3.13"`; the answer accepts
+3.13 or newer (3.14 or newer when `skillsets_layout` is not `none`, because
+`skillsets-mcp` requires it), and `requires-python` in the rendered
+`pyproject.toml` follows it. In generated projects, `uv` and `mise` are
+mandatory — there is no `requirements.txt` fallback.
 
 ## Maintaining this template
 

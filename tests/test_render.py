@@ -30,7 +30,7 @@ FULL_ANSWERS = {
     "description": "Demo agent skills repository.",
     "repo_url": "https://github.com/janedoe/demo-skills",
     "license": "MIT",
-    "python_version": "3.13",
+    "python_version": "3.14",
     "layout": "src",
     "enable_cli": True,
     "enable_docs": True,
@@ -44,7 +44,7 @@ FULL_ANSWERS = {
     "include_mcp_tasks": True,
     "feature_groups": "authoring,coding,docs",
     "include_portable_plugin": True,
-    "include_skillsets": True,
+    "skillsets_layout": "directory",
 }
 
 MINIMAL_ANSWERS = {
@@ -68,7 +68,7 @@ MINIMAL_ANSWERS = {
     "include_quality_tasks": False,
     "include_mcp_tasks": False,
     "include_portable_plugin": False,
-    "include_skillsets": False,
+    "skillsets_layout": "none",
 }
 
 
@@ -109,6 +109,13 @@ def minimal_project(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return render(tmp_path_factory.mktemp("minimal") / "solo-skill", MINIMAL_ANSWERS)
 
 
+@pytest.fixture(scope="module")
+def file_skillsets_project(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Render the full project with the root-file skillsets layout."""
+    answers = {**FULL_ANSWERS, "skillsets_layout": "file"}
+    return render(tmp_path_factory.mktemp("file-skillsets") / "demo-skills", answers)
+
+
 def test_answers_are_recorded(full_project: Path) -> None:
     """`.copier-answers.yml` proves copier ran and enables future updates."""
     answers_file = full_project / ".copier-answers.yml"
@@ -117,7 +124,8 @@ def test_answers_are_recorded(full_project: Path) -> None:
     assert recorded["project_slug"] == "demo-skills"
     assert recorded["include_mcp_tasks"] is True
     assert recorded["include_portable_plugin"] is True
-    assert recorded["include_skillsets"] is True
+    assert recorded["skillsets_layout"] == "directory"
+    assert recorded["python_version"] == "3.14"
 
 
 def test_example_skill_is_scaffolded(full_project: Path, minimal_project: Path) -> None:
@@ -180,29 +188,69 @@ def test_tooling_and_tests_are_present(full_project: Path) -> None:
     assert (full_project / "docs" / "publishing.md").is_file()
 
 
-def test_skillsets_machinery(full_project: Path, minimal_project: Path) -> None:
-    """`include_skillsets` ships the declaration, its validator and its tasks."""
-    for relative in (
-        "skillsets.toml",
-        "src/demo_skills/skillsets.py",
-        "scripts/validate_skillsets.py",
-        "tests/test_skillsets.py",
-        ".config/mise/conf.d/skillsets.toml",
-    ):
-        assert (full_project / relative).is_file()
-        assert not (minimal_project / relative).exists()
+def test_skillsets_machinery(
+    full_project: Path,
+    file_skillsets_project: Path,
+    minimal_project: Path,
+) -> None:
+    """`skillsets_layout` ships one declaration layout and the upstream validator."""
+    for project in (full_project, file_skillsets_project):
+        tasks = (project / ".config" / "mise" / "conf.d" / "skillsets.toml").read_text(encoding="utf-8")
+        assert "uv run skillsets-mcp validate" in tasks
+        assert "uv run skillsets-mcp check" in tasks
+        assert "uv run skillsets-mcp sync" in tasks
+        assert "--strict" not in tasks
+        assert "--config" not in tasks
+        assert "validate_skillsets.py" not in tasks
 
-    declared = (full_project / "skillsets.toml").read_text(encoding="utf-8")
-    assert "[skillsets.all]" in declared
-    assert 'sources = ["./skills"]' in declared
+        pyproject = (project / "pyproject.toml").read_text(encoding="utf-8")
+        assert "skillsets-mcp>=2026.12.18" in pyproject
+        assert "[tool.skillsets]" not in pyproject
 
-    quality = (full_project / ".config" / "mise" / "conf.d" / "quality.toml").read_text(encoding="utf-8")
-    assert "skillsets-validate" in quality
+        quality = (project / ".config" / "mise" / "conf.d" / "quality.toml").read_text(encoding="utf-8")
+        assert '"skillsets-validate"' in quality
 
-    advertised = (full_project / "pyproject.toml").read_text(encoding="utf-8")
-    assert "[tool.skillsets]" in advertised
-    assert 'configs = ["skillsets.toml"]' in advertised
-    assert "[tool.skillsets]" not in (minimal_project / "pyproject.toml").read_text(encoding="utf-8")
+        ci = (project / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        assert "mise run skillsets-validate" in ci
+        assert "skillsets-validate-strict" not in ci
+
+        # The custom validator is gone: upstream skillsets-mcp is the only gate.
+        assert not (project / "src" / "demo_skills" / "skillsets.py").exists()
+        assert not (project / "scripts" / "validate_skillsets.py").exists()
+        assert not (project / "tests" / "test_skillsets.py").exists()
+
+    # Directory layout: one file per skillset under skillsets/.
+    directory_declared = (full_project / "skillsets" / "demo-skills.toml").read_text(encoding="utf-8")
+    assert "[skillsets.all]" in directory_declared
+    assert 'sources = ["../skills"]' in directory_declared
+    assert not (full_project / "skillsets.toml").exists()
+
+    # File layout: a single root skillsets.toml.
+    file_declared = (file_skillsets_project / "skillsets.toml").read_text(encoding="utf-8")
+    assert "[skillsets.all]" in file_declared
+    assert 'sources = ["./skills"]' in file_declared
+    assert not (file_skillsets_project / "skillsets").exists()
+
+    # Disabled: no declaration, no tasks, no dev dependency.
+    assert not (minimal_project / "skillsets.toml").exists()
+    assert not (minimal_project / "skillsets").exists()
+    assert not (minimal_project / ".config" / "mise" / "conf.d" / "skillsets.toml").exists()
+    assert "skillsets-mcp" not in (minimal_project / "pyproject.toml").read_text(encoding="utf-8")
+    minimal_quality = minimal_project / ".config" / "mise" / "conf.d" / "quality.toml"
+    if minimal_quality.is_file():
+        assert "skillsets" not in minimal_quality.read_text(encoding="utf-8")
+
+
+def test_legacy_include_skillsets_answer_maps_to_file(tmp_path: Path) -> None:
+    """An answers file from before `skillsets_layout` keeps its declaration."""
+    legacy = {key: value for key, value in FULL_ANSWERS.items() if key != "skillsets_layout"}
+    legacy["include_skillsets"] = True
+    project = render(tmp_path / "demo-skills", legacy)
+
+    recorded = yaml.safe_load((project / ".copier-answers.yml").read_text(encoding="utf-8"))
+    assert recorded["skillsets_layout"] == "file"
+    assert (project / "skillsets.toml").is_file()
+    assert not (project / "skillsets").exists()
 
 
 def test_disabled_features_are_absent(minimal_project: Path) -> None:
@@ -220,6 +268,7 @@ def test_disabled_features_are_absent(minimal_project: Path) -> None:
     assert not (minimal_project / ".config/mise/conf.d/skills.toml").exists()
     assert not (minimal_project / ".config/mise/conf.d/mcp.toml").exists()
     assert not (minimal_project / "skillsets.toml").exists()
+    assert not (minimal_project / "skillsets").exists()
     assert not (minimal_project / "solo_skill" / "skillsets.py").exists()
 
 

@@ -58,20 +58,29 @@ Archives exclude caches (`__pycache__`, `*.pyc`, `.DS_Store`) and the
 repository-only directories `tests/` and `evals/`. Installed skills are capped
 at 25 MiB / 1000 files by the skills CLI, so keep fixtures lean.
 
-{% if include_skillsets %}## Skillsets
+{% if skillsets_layout != 'none' %}## Skillsets
 
 A **skillset** is a named set of skill sources that
 [skillsets-mcp](https://github.com/jr2804/skillsets-mcp) serves over MCP, so a
 host reads the skills where they already live instead of copying them into every
-project. This repository declares its skillsets in `skillsets.toml` at the
-root:
+project. This repository's own skills stay in `skills/`; a skillset can serve
+them together with external skill repositories:
 
 ```toml
 [skillsets.all]
 title = "{{ project_title }}"
 description = "{{ description }}"
-sources = ["./skills"]
+sources = ["{% if skillsets_layout == 'file' %}./skills{% else %}../skills{% endif %}"]
 ```
+
+{% if skillsets_layout == 'file' -%}
+The declaration lives in `skillsets.toml` at the repository root.
+{%- else -%}
+The declaration lives in `skillsets/`: this repository's root skillset is
+`{{ project_slug }}.toml`, and every `*.toml` in the directory is read and
+merged, so larger packs can keep one file per skillset. Relative paths resolve
+against the file that declares them, hence `../skills`.
+{%- endif %}
 
 One `[skillsets.<name>]` table per skillset, with four keys:
 
@@ -85,27 +94,40 @@ One `[skillsets.<name>]` table per skillset, with four keys:
 A source is one of:
 
 - a local path — absolute, `./…`, `../…` or `~/…`; a relative path resolves
-  against the directory of the file that declares it, so `./skills` at the
-  repository root is this repository's skills
-- a git shorthand — `owner/repo`, `owner/repo/sub/dir`, optionally `@ref`
-- a URL — `https://…` or `git@host:…`
-- a table — `{ path = "…", ref = "…", optional = true }`
+  against the directory of the file that declares it. An unprefixed path is
+  always local
+- a backend-qualified git repository — `gh:owner/repo[/sub/dir]`,
+  `cb:owner/repo`, `gl:group/repo`, optionally with `@ref`
+- a full URL — `https://…`, `git@host:…`, `file://…`, including `/tree/<ref>/<path>`
+  URLs
+- a table — `{ path = "…", ref = "…", optional = true, kind = "skills" | "skillsets",
+  select = "…", exclude = […] }`. `kind = "skillsets"` reads a remote skillsets
+  declaration; `select`/`exclude` filter the skills it provides; `ref` pins a
+  git source only
 
 A source directory is scanned up to three levels deep, so a category directory
 is a source of its own (`sources = ["./skills/writing"]`). A local path may
 not pin a `ref`; `include` must name declared skillsets, without duplicates or
-cycles.
+cycles. Pin external git sources with `ref` for reproducible packs.
 
-`skillsets.toml` is rendered once and then belongs to you: copier lists it in
-`_skip_if_exists`, so `copier update` never overwrites it.
+`skillsets/` and `skillsets.toml` are rendered once and then belong to you:
+copier lists them in `_skip_if_exists`, so `copier update` never overwrites
+them. skillsets-mcp discovers them directly — every `*.toml` in `skillsets/` and
+the root `skillsets.toml`, then `.config/skillsets*` and the user layer; no
+`pyproject.toml` entry is needed. Machine-local variants (`name.local.toml`,
+`.name.toml`) are read locally but refused by `install`.
 
-Two checks, one gate. `mise run skillsets-validate` validates the file
-offline — schema, local sources, include graph — and never touches the network;
-it is part of `mise run all`, and CI runs `mise run skillsets-validate-strict`,
-which fails on warnings too. `mise run skillsets-check` runs the real resolver,
-`uvx skillsets-mcp check --config skillsets.toml`, which reads the skillsets-mcp
-cache and never the network either: run `uvx skillsets-mcp sync` first when a
-skillset names a git source.
+`skillsets-mcp` is a dev dependency (Python 3.14+). The declaration is checked
+by:
+
+- `mise run skillsets-validate` — `uv run skillsets-mcp validate`: offline
+  schema, local-source and include-graph checks, plus duplicate skill names
+  within a skillset's closure. Part of `mise run all` and CI.
+- `mise run skillsets-sync` — `uv run skillsets-mcp sync`: fetches git sources
+  into the skillsets-mcp cache and records their commits.
+- `mise run skillsets-check` — `uv run skillsets-mcp check`: resolves every
+  skillset from the cache without touching the network; run `skillsets-sync`
+  after adding or changing a git source.
 
 A consumer installs the skillsets this repository publishes with:
 
@@ -113,28 +135,18 @@ A consumer installs the skillsets this repository publishes with:
 uvx skillsets-mcp install <owner>/<repo>
 ```
 
-`install` probes a repository in a fixed order and reads the first pattern
-that matches: `[tool.skillsets] configs` in `pyproject.toml`, then
-`skillsets/*.toml`, `skillsets.toml`, `.config/skillsets.toml`, and
-`.config/skillsets/`. This repository advertises itself explicitly in
-`pyproject.toml`:
+`install` reads the repository's merged declaration, renames every skillset
+`<owner>-<repo>-<skillset>`, pins git sources (by commit by default, or via
+`--pin tag`/`none`), rewrites local sources inside the repository into pinned
+repository sources, refuses local sources outside it, and writes a
+self-contained file into the user's `~/.config/skillsets/conf.d/`. External git
+sources are kept as references: pin their `ref` in the declaration if
+consumers should get a fixed version.
 
-```toml
-[tool.skillsets]
-configs = ["skillsets.toml"]
-```
-
-That explicit list wins, so a `skillsets/` directory added later cannot
-silently take over from `skillsets.toml` — list every skillset file there.
-`mise run skillsets-validate` checks the list offline. Plain discovery (no
-`--config`) reads the root `skillsets.toml` too, so `catalog`, `check` and
-`serve` work inside this repository without a flag; a `skillsets/` directory
-is not part of plain discovery and needs `--config skillsets`.
-
-The installed file is self-contained: every skillset is renamed
-`<owner>-<repo>-<skillset>`, git sources are pinned to a commit, local sources
-inside the repository become pinned repository sources, and sources outside the
-repository are refused.
+**Portability:** local skills remain plain `skills/<name>/SKILL.md`, so
+`npx skills add`, skills.sh, and the optional `plugin.json` see them directly.
+External sources in a skillset are resolved by skillsets-mcp only; vendor
+those skills under `skills/` (with attribution) if other tools need them too.
 
 {% endif %}## Discoverability
 

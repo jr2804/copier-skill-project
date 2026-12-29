@@ -1,0 +1,44 @@
+# Skillsets — named sets of skill sources served over MCP by skillsets-mcp.
+#
+# Every `*.toml` in this directory is read and merged (closest definition wins);
+# one file per skillset keeps large packs easy to review. Relative paths resolve
+# against this file's directory, so `../skills` is every skill in this
+# repository. A consumer installs the whole declaration with:
+#
+#   uvx skillsets-mcp install <owner>/<repo>
+#
+# This file is yours after the first render: copier never overwrites it.
+# `mise run skillsets-validate` checks the declaration offline;
+# `mise run skillsets-sync` fetches git sources into the skillsets-mcp cache and
+# `mise run skillsets-check` resolves every source against it.
+
+[skillsets.all]
+title = "{{ project_title }}"
+description = "{{ description }}"
+sources = ["../skills"]
+
+# A category directory is a source of its own, and skillsets compose — but a
+# skillset must never serve the same skill twice, so compose categories with
+# each other, not with `all`. Add another file here for each additional
+# skillset:
+#
+# [skillsets.writing]
+# title = "Writing"
+# description = "The writing skills of {{ project_title }}."
+# sources = ["../skills/writing"]
+#
+# [skillsets.curated]
+# include = ["writing"]
+
+# External skills and skillpacks stay referenced, never copied. Any git source
+# works: a backend-qualified repository (`gh:owner/repo[/sub/dir][@ref]`,
+# `cb:owner/repo`, `gl:group/repo`) or a full URL. Pin a ref for reproducible
+# packs; unprefixed paths are always local.
+#
+# [skillsets.with-shared]
+# include = ["all"]
+# sources = [
+#   { path = "gh:acme/skill-library/skills/shared", ref = "v1.2.0" },
+#   # A remote skillsets declaration composes its own skillsets:
+#   # { path = "gh:acme/skill-packs/team", kind = "skillsets", select = ["team-*"] },
+# ]

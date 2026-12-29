@@ -222,65 +222,72 @@ error, never a shadow.
 **Open:** none. Flat repositories are unaffected: a top-level skill keeps its
 own name in every archive.
 
-## 10. Skillsets are an opt-in declaration, never generated content
+## 10. Skillsets: opt-in declaration with the upstream validator
 
-**Decision:** a new answer `include_skillsets` (default **off**) ships a root
-`skillsets.toml` plus an offline validator (`{{package_slug}}.skillsets`,
-`scripts/validate_skillsets.py`, tasks `skillsets-validate` /
-`skillsets-validate-strict` / `skillsets-check`). `skillsets.toml` is listed
-in `_skip_if_exists`: it is rendered once and is the author's file afterwards.
+**Decision (2026-12-29, supersedes the earlier `include_skillsets` boolean,
+custom offline validator and `[tool.skillsets] configs` advertisement):**
 
-**Why:** `skillsets-mcp` (jr2804/skillsets-mcp) serves named sets of skill
-sources over MCP, so a host reads skills where they live instead of copying
-them. A repository advertises its skillsets the way `install` probes for them:
-`pyproject.toml` `[tool.skillsets] configs` -> `skillsets/*.toml` ->
-`skillsets.toml` -> `.config/skillsets/*.toml`. The root file is the only one
-of those that is also read by the tool's own project-level discovery and needs
-no `../skills` rebasing — a relative source resolves against the directory of
-the file that declares it, so `skillsets/all.toml` would have to say
-`../skills` (the gap the upstream maintainer pointed out when closing issue
-#1).
+- The question is `skillsets_layout` with choices `none` (default), `file`
+  (root `skillsets.toml`) and `directory` (`skillsets/{{project_slug}}.toml`
+  holding the root skillset, one file per skillset after that). Old answers
+  files with `include_skillsets: true` default to `file` when copier exposes
+  the previous answer.
+- No custom validator is shipped. `skillsets-mcp>=2026.12.18` is a dev
+  dependency (only when the layout is not `none`), and the project's tasks call
+  it directly: `skillsets-validate` = `uv run skillsets-mcp validate`
+  (offline CI gate, in `mise all`), `skillsets-sync` = `uv run skillsets-mcp
+  sync` (fetch git sources / cache), `skillsets-check` = `uv run skillsets-mcp
+  check` (resolve every source from the cache, never the network).
+- Because `skillsets-mcp` requires Python >= 3.14, the `python_version`
+  validator requires 3.14+ whenever a skillsets layout is selected; `none`
+  keeps the template's 3.13 minimum.
+- `[tool.skillsets] configs` is not written to `pyproject.toml`.
+- Both declarations are in `_skip_if_exists` (`skillsets.toml` and
+  `skillsets/*.toml`): rendered once, then hand-authored; `copier update` never
+  overwrites them.
+- The declaration scaffold references the project's own skills (`./skills` in
+  the root file, `../skills` in the directory file) and documents external
+  sources with a pinned `ref` example and `kind = "skillsets"`.
 
-**Why the root file, measured against upstream `main` (51712ee):** upstream
-states no recommendation; its README lists all four spellings and its canonical
-example (jr2804/sdo-skills) uses a `skillsets/` directory. `install` probes in
-a fixed order — `pyproject.toml` `[tool.skillsets] configs`, `skillsets/*.toml`,
-`skillsets.toml`, `.config/skillsets.toml`, `.config/skillsets/` — and reads
-every match of the first pattern that hits. Plain discovery (no `--config`) is
-a different list: root `skillsets.toml`, `.config/skillsets.toml`,
-`.config/skillsets/`. So:
+**Why switch to upstream validation:** upstream `skillsets-mcp` 2026.12.18 was
+rewritten around one declaration resolver (`declaration.py`): `install` and
+plain discovery both read and merge the existing files, closest definition
+wins, `skillsets/` is read by plain discovery too, and `validate` covers the
+schema, local containment, include graph and duplicate skill names in a
+closure. Re-implementing those rules in the template had already drifted
+(`owner/repo` shorthand, missing `kind`/`select`/`exclude`, stale key set).
+Using upstream's own validator removes the drift and needs no repository
+tooling module, script or tests.
 
-| Layout | `install` | plain `catalog`/`serve` |
-| --- | --- | --- |
-| root `skillsets.toml` | found | found |
-| `skillsets/` directory | found | **not found** (needs `--config skillsets`) |
-| both | reads only the directory | reads only the root file |
+**Why drop `[tool.skillsets] configs`:** with the unified resolver it is only
+an override that hides the rest of the project's declaration files; the
+template no longer needs it to disambiguate a root file from a directory.
 
-A repository carrying both spellings therefore serves two different views. The
-root file is the only spelling both paths read, and it needs no `../skills`
-rebasing, which is why the template ships it. The template also writes
-`[tool.skillsets] configs = ["skillsets.toml"]` into `pyproject.toml`: the
-explicit advertisement wins the probe, so a `skillsets/` directory added later
-cannot silently take over, and `skillsets-validate` checks the list offline
-(missing file, path outside the repository, wrong type).
+**Why both layouts:** upstream now reads `skillsets/*.toml` everywhere, so the
+directory layout no longer needs `--config skillsets` and relative paths resolve
+from the declaring file (`../skills`). The directory layout is the natural fit
+for larger skillpacks; the root file remains the smallest setup.
 
-**Why off by default:** a skillset is a distribution decision, not a property
-of every skill repository; the file is small and hand-authored, and the
-machinery (module, script, tests, tasks) is dead weight without it. This keeps
-decision 2 intact: no answer ever names a published skill or a skillset.
+**Why default `none`:** a skillset is a distribution decision, not a property
+of every skill repository; the declaration is hand-authored, and the dev
+dependency would force Python 3.14 on every project. This keeps the
+template's opt-in behaviour and decision 2 intact (no answer ever names a
+published skill or a skillset).
 
-**What the offline validator checks** (no network, so it can be the CI gate):
-the `[skillsets.<name>]` schema and its four keys, source tables
-(`path`/`ref`/`optional`), relative paths resolved against the declaring
-file and contained in the repository (what `install` refuses), no `ref` on a
-local path, `include` targets that exist without duplicates or cycles, and a
-warning when a local source holds no `SKILL.md`. Remote sources are accepted
-as written; `skillsets-mcp sync` resolves them.
+**Portability ("as generic as possible"):** published skills stay plain
+`skills/<name>/SKILL.md`, working with `npx skills add`, skills.sh and the
+optional `plugin.json`; only external references rely on skillsets-mcp, and
+the docs say to vendor those skills under `skills/` (with attribution) when
+another tool needs them too. `install` pins git sources, rewrites own-repo
+local sources, refuses local paths outside the repo, and writes the installed
+file into the user's `~/.config/skillsets/conf.d/`; external git sources stay
+references unless the declaration pins their `ref`.
 
 **Not adopted:** generating a skillset per category (categories are
-hand-authored, so the template cannot know them), and a `skillsets/`
-directory (kept as the documented alternative for repositories that prefer one
-file per skillset — it needs `../skills`).
+hand-authored, so the template cannot know them) and a custom offline
+validator (replaced by `skillsets-mcp validate`). Migration for pre-change
+renders: choose `file` if the old `include_skillsets` answer should keep the
+declaration, remove the old custom validator files, and add the dev dependency.
 
 ## Decisions reviewed by Jev (TypeSafe), 2026-11-05
 

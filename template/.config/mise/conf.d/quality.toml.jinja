@@ -9,7 +9,7 @@ description = "Run all quality checks"
 depends = [
   "skills-validate",
   "skills-check",
-{%- if include_skillsets %}
+{%- if skillsets_layout != 'none' %}
   "skillsets-validate",
 {%- endif %}
 {%- if include_quality_tasks %}

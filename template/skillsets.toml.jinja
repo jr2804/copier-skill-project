@@ -8,8 +8,9 @@
 #   uvx skillsets-mcp install <owner>/<repo>
 #
 # This file is yours after the first render: copier never overwrites it.
-# Validate with `mise run skillsets-validate`. pyproject.toml advertises it in
-# [tool.skillsets] configs, which is what `skillsets-mcp install` reads first.
+# `mise run skillsets-validate` checks the declaration offline;
+# `mise run skillsets-sync` fetches git sources into the skillsets-mcp cache and
+# `mise run skillsets-check` resolves every source against it.
 
 [skillsets.all]
 title = "{{ project_title }}"
@@ -31,9 +32,15 @@ sources = ["./skills"]
 # [skillsets.curated]
 # include = ["writing", "coding"]
 
-# Skills from another repository: a git source, pinned to a commit when a
-# consumer installs it.
+# External skills and skillpacks stay referenced, never copied. Any git source
+# works: a backend-qualified repository (`gh:owner/repo[/sub/dir][@ref]`,
+# `cb:owner/repo`, `gl:group/repo`) or a full URL. Pin a ref for reproducible
+# packs; unprefixed paths are always local.
 #
 # [skillsets.with-shared]
 # include = ["all"]
-# sources = ["acme/skill-library/skills/shared"]
+# sources = [
+#   { path = "gh:acme/skill-library/skills/shared", ref = "v1.2.0" },
+#   # A remote skillsets declaration composes its own skillsets:
+#   # { path = "gh:acme/skill-packs/team", kind = "skillsets", select = ["team-*"] },
+# ]

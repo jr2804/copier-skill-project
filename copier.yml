@@ -12,10 +12,12 @@ _subdirectory: template
 _templates_suffix: .jinja
 _preserve_symlinks: true
 _answers_file: .copier-answers.yml
-# skillsets.toml is hand-authored after the first render (categories, external
-# sources), so an update must never overwrite the author's version.
+# Skillset declarations are hand-authored after the first render (categories,
+# external sources), so an update must never overwrite the author's version.
+# The glob covers the directory layout: skillsets/<project_slug>.toml.
 _skip_if_exists:
-  - "skillsets.toml"
+  - "/skillsets.toml"
+  - "/skillsets/*.toml"
 _jinja_extensions:
   - jinja2.ext.do
   - copier_template_extensions.TemplateExtensionLoader
@@ -38,12 +40,11 @@ _exclude:
   # Exclude the portable plugin manifest unless requested. There is no
   # Claude-specific `.claude-plugin/` or marketplace manifest in this template.
   - "{% if not include_portable_plugin %}plugin.json{% endif %}"
-  # Exclude the skillsets declaration and its tooling unless requested
-  - "{% if not include_skillsets %}skillsets.toml{% endif %}"
-  - "{% if not include_skillsets %}src/{{package_slug}}/skillsets.py{% endif %}"
-  - "{% if not include_skillsets %}scripts/validate_skillsets.py{% endif %}"
-  - "{% if not include_skillsets %}tests/test_skillsets.py{% endif %}"
-  - "{% if not include_skillsets %}.config/mise/conf.d/skillsets.toml{% endif %}"
+  # Exclude the skillsets declaration and its tasks unless requested; the two
+  # layouts are mutually exclusive (root file vs skillsets/ directory).
+  - "{% if skillsets_layout != 'directory' %}/skillsets{% endif %}"
+  - "{% if skillsets_layout != 'file' %}/skillsets.toml{% endif %}"
+  - "{% if skillsets_layout == 'none' %}/.config/mise/conf.d/skillsets.toml{% endif %}"
   # Exclude docs when enable_docs is false
   - "{% if not enable_docs %}docs{% endif %}"
   # NOTE: only the docs-only generator is excluded; scripts/validate_skills.py
@@ -154,15 +155,24 @@ include_portable_plugin:
   help: Generate a vendor-neutral Agent Plugins manifest (root plugin.json, agent-plugins.org 1.0.0) for Codex/ChatGPT-style clients
   default: false
 
-include_skillsets:
-  type: bool
-  help: Declare skillsets (root skillsets.toml) that skillsets-mcp can serve over MCP, grouping local skills by directory and optionally external repositories
-  default: false
+skillsets_layout:
+  type: str
+  help: |
+    Declare skillsets for skillsets-mcp, grouping local skills and optionally
+    external skill repositories. none: no declaration; file: root
+    skillsets.toml; directory: one file per skillset in skillsets/
+    (<project_slug>.toml holds the root skillset).
+  choices:
+    No skillsets: none
+    Single root skillsets.toml: file
+    One file per skillset in skillsets/: directory
+  default: "{% if include_skillsets|default(false) %}file{% else %}none{% endif %}"
 python_version:
   type: str
-  help: Python version (3.13+ only)
+  help: Python version (3.13+; 3.14+ when skillsets are enabled)
   default: "3.13"
-  validator: "{% if python_version.split('.')[:2]|join('.')|float < 3.13 %}Python version must be 3.13 or higher{% endif %}"
+  validator: |
+    {% if skillsets_layout != 'none' and python_version.split('.')[:2]|join('.')|float < 3.14 %}Skillsets use skillsets-mcp, which requires Python 3.14 or higher{% elif python_version.split('.')[:2]|join('.')|float < 3.13 %}Python version must be 3.13 or higher{% endif %}
 
 layout:
   type: str
@@ -280,9 +290,9 @@ _message_after_copy: |
 
   Dev skills for developing your own skill (optional):
     mise run add-skills      # installs what is enabled in .config/mise/data/*.csv
-  {% if include_skillsets %}
+  {% if skillsets_layout != 'none' %}
   Skillsets (optional, hand-authored from here on):
-    mise run skillsets-validate   # check skillsets.toml offline
+    mise run skillsets-validate   # check the declaration offline
   {% endif %}
 
   Details: README.md and docs/authoring.md.

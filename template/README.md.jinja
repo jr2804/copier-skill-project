@@ -95,29 +95,51 @@ promises); [skill-check](https://github.com/thedaviddias/skill-check) runs
 next to it as an independent second opinion with quality scores and safe
 automatic fixes, configured in `skill-check.config.json`.
 
-{% if include_skillsets %}## Skillsets
+{% if skillsets_layout != 'none' %}## Skillsets
 
-`skillsets.toml` declares named sets of skill sources that
+A **skillset** is a named set of skill sources that
 [skillsets-mcp](https://github.com/jr2804/skillsets-mcp) serves over MCP, so a
 host reads the skills where they live instead of copying them into every
-project:
+project. Local skills stay in `skills/` (portable to `npx skills add`,
+skills.sh and the optional `plugin.json`), and a skillset can also reference
+external skill repositories without copying them:
 
 ```toml
 [skillsets.all]
 title = "{{ project_title }}"
 description = "{{ description }}"
-sources = ["./skills"]
+sources = ["{% if skillsets_layout == 'file' %}./skills{% else %}../skills{% endif %}"]
 ```
 
-A source is a local path, a git shorthand (`owner/repo[/sub/dir][@ref]`), a URL
-or a table (`{ path = "...", ref = "...", optional = true }`); a relative path
-resolves against the directory of the file that declares it, and a skillset may
-`include` other skillsets. A consumer installs the skillsets this repository
-publishes with `uvx skillsets-mcp install <owner>/<repo>`.
+{% if skillsets_layout == 'file' -%}
+The declaration lives in `skillsets.toml` at the repository root.
+{%- else -%}
+The declaration lives in `skillsets/` (this repository's root skillset is
+`skillsets/{{ project_slug }}.toml`); every `*.toml` there is merged, so large
+packs can keep one file per skillset.
+{%- endif %}
 
-The file belongs to you after the first render — `copier update` never
-overwrites it. `mise run skillsets-validate` checks it offline,
-`mise run skillsets-check` resolves it with `skillsets-mcp`. Details:
+A source is a local path (relative to the file that declares it), a
+backend-qualified git repository (`gh:owner/repo[/sub/dir]`, `cb:owner/repo`,
+`gl:group/repo`, optionally `@ref`), a full URL, or a table
+(`{ path = "...", ref = "...", optional = true, kind = "skills" | "skillsets",
+select = ..., exclude = ... }`). Unprefixed paths are always local; pin a git
+source with `ref` for reproducible packs. A directory is scanned up to three
+levels deep, and a skillset may `include` other skillsets. External sources are
+resolved by skillsets-mcp; if another tool (such as `npx skills add` or a
+marketplace) needs those skills too, vendor them under `skills/` with
+attribution.
+
+The declaration belongs to you after the first render — `copier update` never
+overwrites it. A consumer installs the skillsets this repository publishes with
+`uvx skillsets-mcp install <owner>/<repo>`, which pins git sources and writes a
+self-contained copy into the user's skillsets config.
+
+`mise run skillsets-validate` checks the declaration offline (schema, local
+sources, include graph, duplicate skill names); `mise run skillsets-sync`
+fetches git sources into the skillsets-mcp cache, and `mise run skillsets-check`
+resolves every source against that cache without touching the network.
+`skillsets-mcp` is a dev dependency and requires Python 3.14+. Details:
 [`docs/publishing.md`]({% if enable_docs %}docs/publishing.md{% else %}README.md#publishing{% endif %})
 
 {% endif %}## Tasks
@@ -133,9 +155,9 @@ overwrites it. `mise run skillsets-validate` checks it offline,
 | `mise run skills-check` | second opinion from [skill-check](https://github.com/thedaviddias/skill-check): rule set, 0-100 scores |
 | `mise run skills-check-fix` | apply skill-check's safe automatic fixes |
 | `mise run skills-bundle` | build `dist/<skill>-<version>.zip` archives (a nested skill becomes `<category>-<skill>-<version>.zip`) |
-{%- if include_skillsets %}
-| `mise run skillsets-validate` | validate `skillsets.toml` offline (schema, local sources, include graph) |
-| `mise run skillsets-validate-strict` | same, failing on warnings (CI) |
+{%- if skillsets_layout != 'none' %}
+| `mise run skillsets-validate` | validate the skillsets declaration offline (schema, local sources, include graph) |
+| `mise run skillsets-sync` | fetch git sources into the skillsets-mcp cache |
 | `mise run skillsets-check` | resolve every skillset with `skillsets-mcp` (reads its cache, never the network) |
 {%- endif %}
 {%- if include_lint_tasks %}
@@ -181,7 +203,7 @@ uv run {{ project_slug }} --version
 │   │   ├── scripts/            # portable PEP 723 scripts
 │   │   └── tests/              # lean tests, repository-only
 │   └── <skill>/                # your skills — same shape as example/
-├── scripts/                    # validate_skills.py, bundle_skills.py{% if include_skillsets %}, validate_skillsets.py{% endif %}
+├── scripts/                    # validate_skills.py, bundle_skills.py
 {%- if enable_docs %}
 ├── docs/                       # Zensical documentation
 {%- endif %}
@@ -196,8 +218,11 @@ uv run {{ project_slug }} --version
 ├── .github/workflows/          # CI + release workflows
 {%- endif %}
 ├── .copier-answers.yml         # template version tracking
-{%- if include_skillsets %}
+{%- if skillsets_layout == 'file' %}
 ├── skillsets.toml              # named skill sets for skillsets-mcp
+{%- elif skillsets_layout == 'directory' %}
+├── skillsets/                  # one file per skill set for skillsets-mcp
+│   └── {{ project_slug }}.toml
 {%- endif %}
 └── pyproject.toml
 ```
@@ -215,7 +240,7 @@ uv run {{ project_slug }} --version
 {%- if enable_cli %}
 | CLI | [Cyclopts](https://cyclopts.readthedocs.io/) | typed commands + completion |
 {%- endif %}
-{%- if include_skillsets %}
+{%- if skillsets_layout != 'none' %}
 | Skillsets | [skillsets-mcp](https://github.com/jr2804/skillsets-mcp) | named skill sets served over MCP |
 {%- endif %}
 | Spell check | [codespell](https://github.com/codespell-project/codespell) | code and doc spelling |
