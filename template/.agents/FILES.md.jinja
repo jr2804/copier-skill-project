@@ -23,7 +23,7 @@ Kept compact — agents hallucinate less when they know where definitions live.
 {%- if skillsets_layout != 'none' %}
 | Skillset declaration   | {% if skillsets_layout == 'file' %}`skillsets.toml`{% else %}`skillsets/*.toml` (`{{ project_slug }}.toml` first){% endif %} | `[skillsets.<name>]`, `sources`, `include` |
 | Skillset validation    | `uv run skillsets-mcp validate` (dev dependency)                | schema, local sources, include graph            |
-| Skillset tasks         | `.config/mise/conf.d/skillsets.toml`                            | `skillsets-validate`, `skillsets-check`, `skillsets-sync` |
+| Skillset tasks         | `.config/mise/conf.d/skillsets.toml`                            | `skillsets-validate`, `skillsets-check`, `skillsets-sync`, `skillsets-verify` |
 {%- endif %}
 | Project metadata       | `pyproject.toml`                                                | `[project]`, `[tool.pytest.ini_options]`        |
 | Linter/formatter       | `ruff.toml`                                                     | Ruff rule selection, line length                |

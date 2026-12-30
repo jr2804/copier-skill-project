@@ -199,6 +199,8 @@ def test_skillsets_machinery(
         assert "uv run skillsets-mcp validate" in tasks
         assert "uv run skillsets-mcp check" in tasks
         assert "uv run skillsets-mcp sync" in tasks
+        assert "uv run skillsets-mcp sync && uv run skillsets-mcp check" in tasks
+        assert "skillsets-verify" in tasks
         assert "--strict" not in tasks
         assert "--config" not in tasks
         assert "validate_skillsets.py" not in tasks
@@ -218,6 +220,16 @@ def test_skillsets_machinery(
         assert not (project / "src" / "demo_skills" / "skillsets.py").exists()
         assert not (project / "scripts" / "validate_skillsets.py").exists()
         assert not (project / "tests" / "test_skillsets.py").exists()
+
+        # Distribution models and the canonical-skill convention are documented.
+        skills_agents = (project / "skills" / "AGENTS.md").read_text(encoding="utf-8")
+        assert "canonical" in skills_agents.lower()
+        assert "skillsets-verify" in skills_agents
+        assert "canonical" in (project / "docs" / "authoring.md").read_text(encoding="utf-8").lower()
+        publishing = (project / "docs" / "publishing.md").read_text(encoding="utf-8")
+        assert "canonical" in publishing.lower()
+        assert "skillsets-verify" in publishing
+        assert "skillsets-verify" in (project / "README.md").read_text(encoding="utf-8")
 
     # Directory layout: one file per skillset under skillsets/.
     directory_declared = (full_project / "skillsets" / "demo-skills.toml").read_text(encoding="utf-8")

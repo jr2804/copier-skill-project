@@ -39,6 +39,13 @@ git tag v0.1.0
 git push --tags
 ```
 
+{% if skillsets_layout != 'none' %}Before tagging a release, run
+`mise run skillsets-verify`. It runs `skillsets-mcp sync` followed by
+`skillsets-mcp check`, so external git sources and their pins are fetched and
+resolved. CI stays offline and runs only `mise run skillsets-validate`; use
+`skillsets-verify` as the release-time check whenever the declaration carries
+external sources or a pin changed.{% endif %}
+
 ## What ships
 
 `mise run skills-bundle` writes to `dist/`:
@@ -128,6 +135,9 @@ by:
 - `mise run skillsets-check` — `uv run skillsets-mcp check`: resolves every
   skillset from the cache without touching the network; run `skillsets-sync`
   after adding or changing a git source.
+- `mise run skillsets-verify` — `skillsets-sync` then `skillsets-check` in one
+  step: the convenience release check. It needs network access and stays out
+  of CI.
 
 A consumer installs the skillsets this repository publishes with:
 
@@ -143,10 +153,22 @@ self-contained file into the user's `~/.config/skillsets/conf.d/`. External git
 sources are kept as references: pin their `ref` in the declaration if
 consumers should get a fixed version.
 
-**Portability:** local skills remain plain `skills/<name>/SKILL.md`, so
-`npx skills add`, skills.sh, and the optional `plugin.json` see them directly.
-External sources in a skillset are resolved by skillsets-mcp only; vendor
-those skills under `skills/` (with attribution) if other tools need them too.
+**Portability — local skills vs external references:** local skills remain
+plain `skills/<name>/SKILL.md`, so `npx skills add`, skills.sh, the optional
+`plugin.json`, `skills-validate` and `skills-bundle` see them directly. External
+sources in a skillset are a different distribution model: they are resolved by
+skillsets-mcp only, are not checked by `skills-validate`, and are not bundled.
+Vendor those skills under `skills/` (with attribution and license) if another
+tool or portable channel needs them too.
+
+**One canonical repository per skill:** keep each skill in a single repository
+and reference it from other repositories (or other skillsets) with a
+backend-qualified source and a pinned `ref`, for example
+`{ path = "gh:acme/skill-library/skills/shared", ref = "v1.2.0" }`. Prefer a
+release tag so downstream installs and `skillsets-verify` resolve the same
+commit; avoid copying shared skills into multiple repositories. Unpinned
+remote sources follow the remote default branch and can drift between
+`skillsets-sync` runs.
 
 {% endif %}## Discoverability
 

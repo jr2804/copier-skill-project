@@ -10,7 +10,8 @@
 # This file is yours after the first render: copier never overwrites it.
 # `mise run skillsets-validate` checks the declaration offline;
 # `mise run skillsets-sync` fetches git sources into the skillsets-mcp cache and
-# `mise run skillsets-check` resolves every source against it.
+# `mise run skillsets-check` resolves every source against it;
+# `mise run skillsets-verify` runs sync then check before a release.
 
 [skillsets.all]
 title = "{{ project_title }}"
@@ -30,10 +31,13 @@ sources = ["../skills"]
 # [skillsets.curated]
 # include = ["writing"]
 
-# External skills and skillpacks stay referenced, never copied. Any git source
-# works: a backend-qualified repository (`gh:owner/repo[/sub/dir][@ref]`,
-# `cb:owner/repo`, `gl:group/repo`) or a full URL. Pin a ref for reproducible
-# packs; unprefixed paths are always local.
+# External skills and skillpacks stay referenced, never copied. Keep one
+# canonical repository per skill and pin `ref` for reproducible packs; these
+# sources are served by skillsets-mcp only, so vendor under skills/ with
+# attribution and license if portable channels need a local copy. Any git
+# source works: a backend-qualified repository (`gh:owner/repo[/sub/dir][@ref]`,
+# `cb:owner/repo`, `gl:group/repo`) or a full URL. Unprefixed paths are always
+# local.
 #
 # [skillsets.with-shared]
 # include = ["all"]

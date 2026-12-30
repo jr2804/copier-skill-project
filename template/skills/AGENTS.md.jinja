@@ -43,7 +43,22 @@ assume the project virtualenv exists.
   repository suite, but they never ship in the archives. Cover structure and
   entry points (`--help` answers), not behaviour you cannot assert cheaply.
 
-## Workflow
+{% if skillsets_layout != 'none' %}## Local skills vs external references
+
+Everything under `skills/` is published through the portable channels
+(`npx skills add`, skills.sh, the optional `plugin.json`, `skills-bundle`). A
+skill kept in another repository belongs in a skillset source as a pinned git
+reference (`{ path = "gh:owner/repo/...", ref = "v1.2.0" }`) — reference it,
+do not copy it. Keep one canonical repository per skill.
+
+External skillset references are resolved by `skillsets-mcp` only: they are
+not checked by `skills-validate`, not bundled, and invisible to portable
+installers. Vendor an external skill under `skills/` only when a portable
+channel needs a local copy, and keep its attribution and license. Run
+`mise run skillsets-verify` before a release (network); CI stays offline and
+runs `skillsets-validate`.
+
+{% endif %}## Workflow
 
 1. Copy the example: `cp -r skills/example skills/<new-name>` — then rewrite
    its `SKILL.md`, scripts and tests. Never leave two skills sharing a name.

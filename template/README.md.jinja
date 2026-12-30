@@ -126,9 +126,11 @@ backend-qualified git repository (`gh:owner/repo[/sub/dir]`, `cb:owner/repo`,
 select = ..., exclude = ... }`). Unprefixed paths are always local; pin a git
 source with `ref` for reproducible packs. A directory is scanned up to three
 levels deep, and a skillset may `include` other skillsets. External sources are
-resolved by skillsets-mcp; if another tool (such as `npx skills add` or a
-marketplace) needs those skills too, vendor them under `skills/` with
-attribution.
+resolved by skillsets-mcp only and are not validated, bundled or seen by
+portable channels; if another tool (such as `npx skills add` or a marketplace)
+needs those skills too, vendor them under `skills/` with attribution and
+license. Keep one canonical repository per skill and reference it with a
+pinned `ref` rather than copying it.
 
 The declaration belongs to you after the first render — `copier update` never
 overwrites it. A consumer installs the skillsets this repository publishes with
@@ -139,7 +141,9 @@ self-contained copy into the user's skillsets config.
 sources, include graph, duplicate skill names); `mise run skillsets-sync`
 fetches git sources into the skillsets-mcp cache, and `mise run skillsets-check`
 resolves every source against that cache without touching the network.
-`skillsets-mcp` is a dev dependency and requires Python 3.14+. Details:
+`mise run skillsets-verify` runs `skillsets-sync` then `skillsets-check` as a
+release-time check (network; CI stays offline). `skillsets-mcp` is a dev
+dependency and requires Python 3.14+. Details:
 [`docs/publishing.md`]({% if enable_docs %}docs/publishing.md{% else %}README.md#publishing{% endif %})
 
 {% endif %}## Tasks
@@ -159,6 +163,7 @@ resolves every source against that cache without touching the network.
 | `mise run skillsets-validate` | validate the skillsets declaration offline (schema, local sources, include graph) |
 | `mise run skillsets-sync` | fetch git sources into the skillsets-mcp cache |
 | `mise run skillsets-check` | resolve every skillset with `skillsets-mcp` (reads its cache, never the network) |
+| `mise run skillsets-verify` | sync git sources then resolve every skillset (network; release check) |
 {%- endif %}
 {%- if include_lint_tasks %}
 | `mise lint` | ruff + ty + codespell |

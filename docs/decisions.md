@@ -237,7 +237,9 @@ custom offline validator and `[tool.skillsets] configs` advertisement):**
   it directly: `skillsets-validate` = `uv run skillsets-mcp validate`
   (offline CI gate, in `mise all`), `skillsets-sync` = `uv run skillsets-mcp
   sync` (fetch git sources / cache), `skillsets-check` = `uv run skillsets-mcp
-  check` (resolve every source from the cache, never the network).
+  check` (resolve every source from the cache, never the network), and
+  `skillsets-verify` = `sync && check` (network convenience release check; kept
+  out of CI and `mise all`).
 - Because `skillsets-mcp` requires Python >= 3.14, the `python_version`
   validator requires 3.14+ whenever a skillsets layout is selected; `none`
   keeps the template's 3.13 minimum.
@@ -277,11 +279,16 @@ published skill or a skillset).
 **Portability ("as generic as possible"):** published skills stay plain
 `skills/<name>/SKILL.md`, working with `npx skills add`, skills.sh and the
 optional `plugin.json`; only external references rely on skillsets-mcp, and
-the docs say to vendor those skills under `skills/` (with attribution) when
-another tool needs them too. `install` pins git sources, rewrites own-repo
-local sources, refuses local paths outside the repo, and writes the installed
-file into the user's `~/.config/skillsets/conf.d/`; external git sources stay
-references unless the declaration pins their `ref`.
+the docs say to vendor those skills under `skills/` (with attribution and
+license) when another tool needs them too. The authoring guide, `skills/AGENTS.md`,
+publishing guide, README and scaffold comments spell out the two distribution
+models (local portable skills vs external skillsets-mcp-only references) and
+the canonical-repository convention: one canonical repository per skill,
+referenced from other repositories with a pinned `ref`, not copied. `install`
+pins git sources, rewrites own-repo local sources, refuses local paths outside
+the repo, and writes the installed file into the user's
+`~/.config/skillsets/conf.d/`; external git sources stay references unless the
+declaration pins their `ref`.
 
 **Not adopted:** generating a skillset per category (categories are
 hand-authored, so the template cannot know them) and a custom offline

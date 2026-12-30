@@ -60,7 +60,28 @@ skills/                     # grouped by category
 - Skill names are unique across the whole repository: `skills/essay/` and
   `skills/writing/essay/` may not both be named `essay`.
 
-## What the validator reports
+{% if skillsets_layout != 'none' %}## Local skills vs external references
+
+Skills under `skills/` are the **portable** publication surface: the validator,
+bundler, `npx skills add`, skills.sh and the optional `plugin.json` all read
+them directly. A skillset may also reference skills in other repositories:
+
+```toml
+sources = [{ path = "gh:acme/skill-library/skills/shared", ref = "v1.2.0" }]
+```
+
+Those external references are served by `skillsets-mcp` **only** — they are
+not validated by `skills-validate`, not bundled, and invisible to portable
+installers. If another channel needs an external skill, vendor it under
+`skills/` with its license and attribution.
+
+Keep **one canonical repository per skill** and reference it from other
+repositories with a pinned `ref` (prefer a release tag; a commit also works)
+instead of copying it around. Local skills stay plain `skills/<name>/`; add
+external references in a skillset only when a consumer should get that skill
+through MCP.
+
+{% endif %}## What the validator reports
 
 `mise run skills-validate` checks every skill. The layout rules above are
 reported next to the frontmatter, link and script rules:
@@ -170,7 +191,10 @@ automatically — no extra export needed.
 3. `mise run test` — the suite still passes with the coverage gate.
 4. `mise run skills-bundle` and inspect the archive contents.
 5. Run one real prompt against your agent.
-6. Update the skill list in `README.md` if it names skills individually.
+6. Update the skill list in `README.md` if it names skills individually.{% if skillsets_layout != 'none' %}
+7. Before tagging a release, `mise run skillsets-verify` — syncs external
+   skillset sources and resolves every skillset (network). Offline CI runs only
+   `mise run skillsets-validate`.{% endif %}
 
 ## Second-opinion linter
 

@@ -20,8 +20,12 @@
   `mise run test`, and an entry under `Unreleased` in `CHANGELOG.md`.
 {%- if skillsets_layout != 'none' %}
 - Before claiming a skillsets change is done: `mise run skillsets-validate`
-  (`mise run skillsets-sync` then `mise run skillsets-check` after changing a
-  git source).
+  (offline, also in CI); run `mise run skillsets-verify` (`sync` then `check`,
+  network) after changing a git source or before tagging a release.
+- Keep one canonical repository per skill: reference it from other repositories
+  in a skillset with a pinned git `ref` instead of copying it. Vendor under
+  `skills/` only when a portable channel needs a local copy, with attribution
+  and license.
 {%- endif %}
 - Repository tooling (validator, bundler) lives in `{{ package_slug }}` and
   `scripts/` — that code is yours to change, and it is covered by `tests/`.

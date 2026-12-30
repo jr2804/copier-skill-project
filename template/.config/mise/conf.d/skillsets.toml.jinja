@@ -12,3 +12,9 @@ run = "uv run skillsets-mcp check"
 [tasks.skillsets-sync]
 description = "Fetch git sources into the skillsets-mcp cache and update its lock file"
 run = "uv run skillsets-mcp sync"
+
+# Convenience release check: sync remote sources, then resolve every skillset.
+# Normal CI stays offline and runs only skillsets-validate.
+[tasks.skillsets-verify]
+description = "Sync git sources and resolve every skillset (network; run before a release)"
+run = "uv run skillsets-mcp sync && uv run skillsets-mcp check"
