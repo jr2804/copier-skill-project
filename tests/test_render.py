@@ -42,7 +42,7 @@ FULL_ANSWERS = {
     "include_lint_tasks": True,
     "include_quality_tasks": True,
     "include_mcp_tasks": True,
-    "feature_groups": "authoring,coding,docs",
+    "feature_groups": "coding,docs",
     "include_portable_plugin": True,
     "skillsets_layout": "directory",
 }
@@ -153,18 +153,43 @@ def test_manifests(full_project: Path) -> None:
 
 
 def test_dev_skill_machinery(full_project: Path, minimal_project: Path) -> None:
-    """`include_mcp_tasks` ships the dev-skill CSVs and tasks, nothing else."""
+    """`include_mcp_tasks` ships the dev-feature CSV, installer and selected skillsets."""
     for relative in (
-        ".config/mise/data/skills.csv",
         ".config/mise/data/dev-features.csv",
-        ".config/mise/conf.d/skills.toml",
+        ".config/mise/conf.d/mcp.toml",
         ".config/mise/scripts/install_dev_features.py",
+        ".config/skillsets/conf.d/coding.toml",
+        ".config/skillsets/conf.d/docs.toml",
     ):
         assert (full_project / relative).is_file()
         assert not (minimal_project / relative).exists()
 
-    skills_csv = (full_project / ".config/mise/data/skills.csv").read_text(encoding="utf-8")
-    assert "authoring" in skills_csv
+    for relative in (
+        ".config/mise/data/skills.csv",
+        ".config/mise/conf.d/skills.toml",
+        ".config/skillsets/conf.d/figures.toml",
+        ".config/skillsets/conf.d/rust.toml",
+        "skills-lock.json",
+    ):
+        assert not (full_project / relative).exists()
+
+    dev_features = (full_project / ".config/mise/data/dev-features.csv").read_text(encoding="utf-8")
+    assert dev_features.startswith("enabled,category,tool,tool_value,mcp_command,mcp_name\n")
+    assert any(line.startswith("0,codebase,") for line in dev_features.splitlines())
+    assert any(line.startswith("1,docs,") for line in dev_features.splitlines())
+
+    mcp = (full_project / ".config/mise/conf.d/mcp.toml").read_text(encoding="utf-8")
+    assert "add-mcp-servers" in mcp
+    assert "add-skills" not in mcp
+
+    installer = (full_project / ".config/mise/scripts/install_dev_features.py").read_text(encoding="utf-8")
+    assert "uvx" in installer
+    assert "skillsets-mcp" in installer
+    assert "add-skills" not in installer
+    assert "skills.csv" not in installer
+
+    skillset = (full_project / ".config/skillsets/conf.d/coding.toml").read_text(encoding="utf-8")
+    assert "[skillsets.coding]" in skillset
 
 
 def test_tooling_and_tests_are_present(full_project: Path) -> None:
@@ -279,6 +304,7 @@ def test_disabled_features_are_absent(minimal_project: Path) -> None:
     assert not (minimal_project / "tests" / "test_cli.py").exists()
     assert not (minimal_project / ".config/mise/conf.d/skills.toml").exists()
     assert not (minimal_project / ".config/mise/conf.d/mcp.toml").exists()
+    assert not (minimal_project / ".config/skillsets").exists()
     assert not (minimal_project / "skillsets.toml").exists()
     assert not (minimal_project / "skillsets").exists()
     assert not (minimal_project / "solo_skill" / "skillsets.py").exists()

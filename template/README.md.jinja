@@ -154,6 +154,9 @@ dependency and requires Python 3.14+. Details:
 {%- if include_quality_tasks %}
 | `mise test` | pytest with a 100% coverage gate |
 {%- endif %}
+{%- if include_mcp_tasks %}
+| `mise run add-mcp-servers <agent>` | install enabled dev-feature tools and register MCP servers and skillsets |
+{%- endif %}
 | `mise run skills-validate` | validate every `SKILL.md` (frontmatter, links, scripts, layout) |
 | `mise run skills-validate-strict` | same, failing on warnings (CI) |
 | `mise run skills-check` | second opinion from [skill-check](https://github.com/thedaviddias/skill-check): rule set, 0-100 scores |
@@ -176,6 +179,21 @@ dependency and requires Python 3.14+. Details:
 {%- endif %}
 {%- if enable_docs %}
 | `mise docs-serve` | live documentation preview |
+{%- endif %}
+
+{%- if include_mcp_tasks %}
+
+## Dev features
+
+This project includes optional AI-agent tooling. After `mise dev`, install with:
+
+```bash
+mise run add-mcp-servers <agent>   # register MCP servers and skillsets (claude-code, codex, opencode, ...)
+```
+
+Enabled tools and MCP servers are listed in `.config/mise/data/dev-features.csv`.
+Agent skills are served over MCP by the skillsets declared in
+`.config/skillsets/conf.d/*.toml`; nothing is copied into the project.
 {%- endif %}
 
 {%- if enable_cli %}
@@ -219,6 +237,9 @@ uv run {{ project_slug }} --version
 {%- endif %}
 ├── tests/
 ├── .config/mise/               # task definitions
+{%- if include_mcp_tasks %}
+├── .config/skillsets/conf.d/   # dev-feature skillsets served over MCP
+{%- endif %}
 {%- if include_github_actions %}
 ├── .github/workflows/          # CI + release workflows
 {%- endif %}

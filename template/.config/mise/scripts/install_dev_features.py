@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Install dev-feature tools, MCP servers, and skills from the CSV manifests.
+"""Install dev-feature tools, MCP servers, and skillsets.
 
-The CSVs in ``.config/mise/data/`` are the single source of truth: edit them
-(flip ``enabled`` from 0 to 1, add a row) and re-run the mise task. This script
-is what ``mise run add-mcp-servers`` and ``mise run add-skills`` invoke.
+The CSV in ``.config/mise/data/`` and the skillset files in
+``.config/skillsets/conf.d/`` are the single source of truth: edit them (flip
+``enabled`` from 0 to 1, add a row, comment out a skill) and re-run the mise
+task. This script is what ``mise run add-mcp-servers`` invokes.
 
 Rows with ``enabled=1`` are installed/registered; rows with ``enabled=0`` are
 dormant and actively removed (best-effort — removals of never-installed
 items do not fail the run). Only installation failures affect the exit code.
+
+Each skillset gets one MCP server (``skillsets-<name>``) that serves its
+skills; nothing is copied into the project.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[1] / "data"
+SKILLSETS = Path(__file__).resolve().parents[2] / "skillsets" / "conf.d"
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,39 +52,14 @@ class Command:
 
 
 @dataclass(frozen=True, slots=True)
-class SkillRef:
-    """A skill installed via ``bun x skills add``."""
-
-    repo: str
-    name: str = ""
-    enabled: bool = True
-
-    def install_command(self) -> Command:
-        """Build the install command; ``name`` selects one skill via ``-s``."""
-        cmd = Command(("bun", "x", "skills", "add", self.repo))
-        if self.name:
-            cmd = cmd.opt("-s", self.name)
-        return cmd.opt("-a", "universal", "-y")
-
-    def remove_command(self) -> Command:
-        """Build the best-effort removal command for a dormant skill."""
-        cmd = Command(("bun", "x", "skills", "remove", self.repo))
-        if self.name:
-            cmd = cmd.opt("-s", self.name)
-        return cmd.opt("-y")
-
-
-@dataclass(frozen=True, slots=True)
 class DevFeature:
-    """One row of ``dev-features.csv``: an optional tool, MCP server, and skill."""
+    """One row of ``dev-features.csv``: an optional tool and MCP server."""
 
     category: str = ""
     tool: str = ""
     tool_value: str = ""
     mcp_command: str = ""
     mcp_name: str = ""
-    skill_repo: str = ""
-    skill: str = ""
     enabled: bool = True
 
     @classmethod
@@ -127,11 +107,6 @@ class DevFeature:
             cmd = cmd.opt("--env", mise_env)
         return cmd
 
-    @property
-    def skill_ref(self) -> SkillRef | None:
-        """The tool-linked skill, if the row declares one."""
-        return SkillRef(self.skill_repo, self.skill, self.enabled) if self.skill_repo else None
-
 
 def _inline_value(value: object) -> str:
     """Serialize a TOML value for ``mise use --tool-option``."""
@@ -162,24 +137,17 @@ def _features() -> list[DevFeature]:
 
 
 def load_features() -> list[DevFeature]:
-    """Enabled dev-features (tools / MCP servers / tool-linked skills)."""
+    """Enabled dev-features (tools / MCP servers)."""
     return [feature for feature in _features() if feature.enabled]
 
 
-def _skill_refs() -> list[SkillRef]:
-    """All skills — tool-linked (dev-features.csv) plus community (skills.csv)."""
-    refs = [ref for feature in _features() if (ref := feature.skill_ref)]
-    refs += [
-        SkillRef(row.get("repo", "").strip(), row.get("skill", "").strip(), row.get("enabled", "1").strip() != "0")
-        for row in _manifest_rows("skills.csv")
-        if row.get("repo", "").strip()
-    ]
-    return refs
-
-
-def load_skills() -> list[SkillRef]:
-    """Enabled skills: tool-linked (dev-features.csv) plus community (skills.csv)."""
-    return [ref for ref in _skill_refs() if ref.enabled]
+def skillsets() -> list[str]:
+    """Names of the skillsets declared in ``.config/skillsets/conf.d/``, sorted."""
+    names: set[str] = set()
+    for path in sorted(SKILLSETS.glob("*.toml")):
+        with path.open("rb") as f:
+            names.update(tomllib.load(f).get("skillsets", {}))
+    return sorted(names)
 
 
 def add_mcp_servers(agent: str, mise_env: str | None = None) -> int:
@@ -188,7 +156,11 @@ def add_mcp_servers(agent: str, mise_env: str | None = None) -> int:
     for feature in _features():
         if not feature.enabled:
             if feature.tool:
-                Command(("mise", "remove", "--env", "local", feature.tool)).run()
+                # ``mise uninstall`` — never ``mise remove``/``unuse``: unuse's prune
+                # step screens every tracked config on the system (1000+ files,
+                # 10-15 min on config-heavy machines) before deciding what to
+                # delete. Uninstall only removes installed versions — no scan.
+                Command(("mise", "uninstall", "--all", feature.tool)).run()
             if feature.mcp_name:
                 Command(("bun", "x", "add-mcp", "remove", feature.mcp_name)).opt("-a", agent).opt("-y").run()
             continue
@@ -199,14 +171,14 @@ def add_mcp_servers(agent: str, mise_env: str | None = None) -> int:
     return failures
 
 
-def add_skills() -> int:
-    """Install enabled skills; best-effort remove dormant ones."""
+def add_skillsets(agent: str) -> int:
+    """Register one MCP server (``skillsets-<name>``) per declared skillset."""
     failures = 0
-    for ref in _skill_refs():
-        if ref.enabled:
-            failures += not ref.install_command().run()
-        else:
-            ref.remove_command().run()
+    for name in skillsets():
+        # ``--config`` names the project's skillset directory outright: plain
+        # discovery would depend on where the assistant starts the server.
+        serve = Command(("uvx", "skillsets-mcp", "serve", "--config", ".config/skillsets", "--skillset", name))
+        failures += not Command(("bun", "x", "add-mcp", shlex.join(serve.argv))).opt("-y").opt("-a", agent).opt("-n", f"skillsets-{name}").run()
     return failures
 
 
@@ -214,12 +186,13 @@ def main(argv: list[str] | None = None) -> int:
     """Dispatch a subcommand; return a nonzero exit code if anything failed."""
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    mcp = sub.add_parser("add-mcp-servers", help="install dev-feature tools and register MCP servers")
-    mcp.add_argument("ai_agent", help="target assistant: claude, gemini, copilot, opencode, ...")
-    sub.add_parser("add-skills", help="install agent skills")
+    mcp = sub.add_parser("add-mcp-servers", help="install dev-feature tools and register MCP servers and skillsets")
+    mcp.add_argument("ai_agent", help="target assistant: claude-code, codex, opencode, ...")
     args = parser.parse_args(argv)
 
-    failures = add_mcp_servers(args.ai_agent, mise_env="local") if args.command == "add-mcp-servers" else add_skills()
+    failures = 0
+    if args.command == "add-mcp-servers":
+        failures = add_mcp_servers(args.ai_agent, mise_env="local") + add_skillsets(args.ai_agent)
     if failures:
         print(f"{failures} command(s) failed", file=sys.stderr)
         return 1

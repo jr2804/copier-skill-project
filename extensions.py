@@ -6,11 +6,14 @@ import csv
 import re
 import subprocess
 import sys
+import tomllib
 import unicodedata
 from datetime import date
 from pathlib import Path
 
 from jinja2.ext import Extension
+
+SKILLSETS_DIR = Path(__file__).resolve().parent / "template" / ".config" / "skillsets" / "conf.d"
 
 
 def git_user_name(default: str = "User") -> str:
@@ -71,6 +74,20 @@ def csv_quote(value: str | None) -> str:
     return value
 
 
+def _skillset_groups() -> list[str]:
+    """Names of the skillsets the template declares, sorted.
+
+    Reads the ``[skillsets.<name>]`` tables of
+    ``template/.config/skillsets/conf.d/*.toml`` so the ``feature_groups``
+    default cannot drift from the skillset files.
+    """
+    groups: set[str] = set()
+    for path in sorted(SKILLSETS_DIR.glob("*.toml")):
+        with path.open("rb") as f:
+            groups.update(tomllib.load(f).get("skillsets", {}))
+    return sorted(groups)
+
+
 class GitExtension(Extension):
     """Extension that adds git user filters."""
 
@@ -95,6 +112,14 @@ class ReadCsvExtension(Extension):
         super().__init__(environment)
         environment.globals["read_csv"] = _read_csv
         environment.filters["csv_quote"] = csv_quote
+
+
+class SkillsetsExtension(Extension):
+    """Extension that adds the skillset_groups global (the template's skillset names)."""
+
+    def __init__(self, environment):
+        super().__init__(environment)
+        environment.globals["skillset_groups"] = _skillset_groups
 
 
 class CurrentYearExtension(Extension):

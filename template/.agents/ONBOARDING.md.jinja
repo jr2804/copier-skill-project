@@ -61,14 +61,16 @@ mise all        # test + lint + format in one pass
 
 {% if include_mcp_tasks -%}
 If MCP dev-features are enabled (`include_mcp_tasks`), the following may be
-available after running `mise run add-mcp-servers <agent>` and `mise run
-add-skills`:
+available after running `mise run add-mcp-servers <agent>`, which also registers
+one `skillsets-<group>` MCP server per skillset file in
+`.config/skillsets/conf.d/`:
 
 - **repowise** — architecture overview, risk, health scores, change-risk
 - **codegraph** — symbol search, call graphs, dependency maps
 - **grepai** — semantic code search by meaning, not text
 - **bd / beads** — distributed issue tracker (if `tracking` skill category enabled)
-- Various slop/dead-code detectors (see `.config/mise/conf.d/skills.toml`)
+- Various slop/dead-code detectors (see `.config/mise/data/dev-features.csv`)
+- Agent skills per feature group (see `.config/skillsets/conf.d/*.toml`)
 {%- else -%}
 No MCP dev-features enabled. See `.copier-answers.yml` for template answers.
 {%- endif %}

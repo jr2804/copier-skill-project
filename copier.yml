@@ -25,6 +25,7 @@ _jinja_extensions:
   - extensions.py:GitExtension
   - extensions.py:SlugifyExtension
   - extensions.py:ReadCsvExtension
+  - extensions.py:SkillsetsExtension
 
 # Conditional file exclusions
 #
@@ -60,9 +61,17 @@ _exclude:
   - "{% if not include_quality_tasks %}.config/mise/conf.d/quality.toml{% endif %}"
   - "{% if not include_mcp_tasks %}.config/mise/conf.d/mcp.toml{% endif %}"
   - "{% if not include_mcp_tasks %}.config/mise/data/dev-features.csv{% endif %}"
-  - "{% if not include_mcp_tasks %}.config/mise/conf.d/skills.toml{% endif %}"
-  - "{% if not include_mcp_tasks %}.config/mise/data/skills.csv{% endif %}"
   - "{% if not include_mcp_tasks %}.config/mise/scripts/install_dev_features.py{% endif %}"
+  - "{% if not include_mcp_tasks %}/.config/skillsets{% endif %}"
+  - "{% if not include_mcp_tasks or 'codebase' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/codebase.toml{% endif %}"
+  - "{% if not include_mcp_tasks or 'coding' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/coding.toml{% endif %}"
+  - "{% if not include_mcp_tasks or 'dev' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/dev.toml{% endif %}"
+  - "{% if not include_mcp_tasks or 'docs' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/docs.toml{% endif %}"
+  - "{% if not include_mcp_tasks or 'figures' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/figures.toml{% endif %}"
+  - "{% if not include_mcp_tasks or 'general' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/general.toml{% endif %}"
+  - "{% if not include_mcp_tasks or 'rust' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/rust.toml{% endif %}"
+  - "{% if not include_mcp_tasks or 'slop' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/slop.toml{% endif %}"
+  - "{% if not include_mcp_tasks or 'tracking' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/tracking.toml{% endif %}"
   - "{% if not enable_docs %}.config/mise/conf.d/docs.toml{% endif %}"
   # Exclude LICENSE when None
   - "{% if license == 'None' %}LICENSE{% endif %}"
@@ -238,17 +247,18 @@ include_quality_tasks:
 
 include_mcp_tasks:
   type: bool
-  help: Include dev-skill and MCP registration tasks (mise run add-skills / add-mcp-servers, driven by the data CSVs)
+  help: Include dev-feature tools/MCP/skillset registration tasks (mise run add-mcp-servers, driven by data/dev-features.csv and .config/skillsets/conf.d)
   default: true
 
-# Feature groups — common selection for dev-features AND skills (only shown when include_mcp_tasks is true).
-# Selected groups flip their rows' `enabled` column to 1 in the generated CSVs;
-# all rows are always copied so individual features can be toggled later by
-# editing the CSVs (enabled=1/0) without re-running copier.
+# Feature groups — common selection for dev-features AND skillsets (only shown when include_mcp_tasks is true).
+# Selected groups flip their rows' `enabled` column to 1 in the generated CSV
+# and render their `.config/skillsets/conf.d/<group>.toml`. All CSV rows are always
+# copied so individual features can be toggled later by editing the CSV
+# (enabled=1/0) without re-running copier.
 feature_groups:
   type: str
-  help: "Feature groups to enable (comma-separated, auto-derived from data CSV files; unselected rows stay in the CSVs with enabled=0)"
-  default: "{{ (read_csv('data/dev-features.csv') + read_csv('data/skills.csv')) | map(attribute='category') | unique | join(',') }}"
+  help: "Feature groups to enable (comma-separated, auto-derived from data/dev-features.csv and skillset files; figures stays opt-in; unselected rows stay in the CSV with enabled=0)"
+  default: "{{ ((read_csv('data/dev-features.csv') | map(attribute='category') | list + skillset_groups()) | unique | reject('equalto', 'figures') | sort | join(',')) }}"
   when: "{{ include_mcp_tasks }}"
 
 # System detection (auto-detected, not prompted)
@@ -288,8 +298,8 @@ _message_after_copy: |
     mise run skills-validate # check SKILL.md frontmatter + links
     mise test                # pytest, including the tests inside each skill
 
-  Dev skills for developing your own skill (optional):
-    mise run add-skills      # installs what is enabled in .config/mise/data/*.csv
+  Dev tools, MCP servers and skillsets (optional):
+    mise run add-mcp-servers <agent>   # registers enabled tools/MCP servers and .config/skillsets/conf.d
   {% if skillsets_layout != 'none' %}
   Skillsets (optional, hand-authored from here on):
     mise run skillsets-validate   # check the declaration offline
@@ -300,5 +310,5 @@ _message_after_copy: |
 _message_after_update: |
   {{ project_title }} updated.
   Review the diff, then run `mise all` (test + lint + format + skills-validate).
-  If new dev-features appeared in .config/mise/data/*.csv, review them and run
-  `mise run add-skills` / `mise run add-mcp-servers`.
+  If new dev-features or skillsets appeared in .config/mise/data/dev-features.csv
+  or .config/skillsets/conf.d, review them and run `mise run add-mcp-servers <agent>`.

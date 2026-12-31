@@ -46,10 +46,11 @@ lean tests), and the authoring docs say: copy it, rename it, rewrite it.
 **Why (v2 correction):** the skills a repository *publishes* are its product,
 not its configuration. A `skills` YAML answer rendered them with Jinja, which
 made adding a skill a template operation and made hand-edits look like drift.
-The **dev-skill machinery** (`include_mcp_tasks`, `feature_groups`, the CSV
-catalogues behind `mise run add-skills`) remains questionnaire data — that is
-about which skills are installed *for developing your skill*, which is exactly
-what copier answers are for.
+The **dev-feature machinery** (`include_mcp_tasks`, `feature_groups`, the CSV
+catalogue and static skillsets behind `mise run add-mcp-servers`) remains
+questionnaire data — that is about which tools, MCP servers and skills are
+available *for developing your skill*, which is exactly what copier answers
+are for.
 
 **Consequence:** `copier update` never touches `skills/` content. The
 validator and `tests/test_authored_skills.py` run on whatever is on disk, so a
@@ -337,3 +338,30 @@ rather than restructuring.
   repository's.
 - **`spec/` subdirectory** — rejected; the project lives at the repository
   root (0.99).
+
+## Dev-feature skills managed by skillsets-mcp (2026-12-31)
+
+**Decision:** instantiated projects manage dev skills purely through
+`skillsets-mcp`, aligned with upstream copier-uv-plus (`726cde2`):
+
+- `data/skills.csv`, `template/.config/mise/data/skills.csv.jinja` and the
+  `add-skills` task are removed; `data/dev-features.csv` only lists tools and
+  MCP servers (`enabled,category,tool,tool_value,mcp_command,mcp_name`).
+- Static skillset declarations live under
+  `template/.config/skillsets/conf.d/<group>.toml` (copied verbatim, filtered
+  by `include_mcp_tasks` and `feature_groups`). `SkillsetsExtension` reads
+  their `[skillsets.<name>]` names so the `feature_groups` default cannot drift
+  from the files. `figures` stays opt-in (rejected from the default).
+- `mise run add-mcp-servers <agent>` installs/stops tools and MCP servers from
+  the CSV and registers one `skillsets-<group>` MCP server per copied skillset
+  file via `uvx skillsets-mcp serve --config .config/skillsets --skillset <name>`;
+  nothing is copied into the project and `skills-lock.json` is no longer
+  ignored.
+- Publishing remains unchanged: `skills/<name>/SKILL.md` is hand-authored and
+  independent of the questionnaire; the opt-in `skillsets_layout` still adds
+  the repository's own published skillset declaration, validator tasks and
+  `skillsets-mcp` dev dependency.
+
+**Why:** one skill distribution mechanism for dev features, no `skills` CLI
+command piles in the CSV, and parity with upstream so `upstream-diff` stays
+meaningful and future template updates stay cheap.
