@@ -62,9 +62,12 @@ skills/                     # grouped by category
 
 ## Agent-agnostic skills
 
-A published skill must work with **any** Agent Skills client. Naming a specific
-agent or harness (Claude Code, Codex, OpenClaw, Cursor, Gemini, Copilot, …) is
-a forbidden antipattern:
+A published skill must work with **any** Agent Skills client. There is no such
+thing as “a Claude skill” or “a Codex skill” — there are Agent Skills, and
+harnesses that load them. If you write “A Claude skill” or “put this into
+Codex”, you are documenting one client's setup, not a reusable skill. Naming a
+specific agent or harness (Claude Code, Codex, OpenClaw, Cursor, Gemini,
+Copilot, …) is a forbidden antipattern:
 
 - Do not put an agent or harness name in the skill directory or `name`
   (`skills/claude-review/`, `name: codex-plan`).

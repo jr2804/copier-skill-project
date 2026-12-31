@@ -39,6 +39,13 @@ It inherits the full development environment of
 (mise + uv + ruff + ty + rumdl + zensical + optional GitHub Actions), and adds
 the skill layer on top.
 
+> **A skill is not a “Claude skill” — or a “Codex skill”.** Agent Skills are a
+> portable format, not a feature of one harness. If you write “A Claude skill”
+> or “put this into Codex”, you are describing a client's setup, not a skill:
+> the same skill should load in Claude Code, Codex, OpenClaw or any other
+> Agent Skills client unchanged. Targeting a harness by name is lock-in, not
+> differentiation.
+
 ## Contents
 
 - [What problem does this solve?](#what-problem-does-this-solve)
