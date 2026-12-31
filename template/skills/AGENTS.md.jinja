@@ -30,6 +30,13 @@ new skill, then rewrite it.
 - Keep `SKILL.md` under 500 lines. Move detail into `references/` and link it
   once, one level deep.
 - No version fields at all: releases are git tags, frontmatter stays minimal.
+- **Agent-agnostic, always:** never name, target or require a specific agent or
+  harness (Claude Code, Codex, OpenClaw, Cursor, Gemini, Copilot, …) in the
+  skill's directory name, `name`, `description`, instructions, paths,
+  `metadata` or scripts. Do not add "how to use this in <agent>" sections or
+  agent-specific config files. Write instructions any Agent Skills client can
+  follow; put agent-specific setup outside `skills/` (`.config/mise/`,
+  `.config/skillsets/conf.d/`, the optional root `plugin.json`).
 
 ## Skills are portable
 

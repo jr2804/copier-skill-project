@@ -40,6 +40,13 @@ Skills may also be grouped in category directories
 that holds a `SKILL.md` is one skill and shadows everything below it, and
 skill names are unique across the repository.
 
+Skills are **agent-agnostic**: never target or name a specific agent or harness
+(Claude Code, Codex, OpenClaw, Cursor, …) in a skill's directory name, `name`,
+`description`, instructions or metadata, and never require agent-specific
+tools or paths. A skill must work with any Agent Skills client; agent-specific
+setup belongs outside `skills/` (`.config/mise/`, `.config/skillsets/conf.d/`,
+the optional root `plugin.json`).
+
 ## Install
 
 ```bash
@@ -80,7 +87,8 @@ uv run pytest
 Each skill is one directory: `SKILL.md` plus optional `scripts/`,
 `references/`, `assets/` and lean `tests/` (repository-only, never shipped).
 Skills stay portable — scripts carry PEP 723 inline metadata and never import
-the repository package.
+the repository package — and agent-agnostic: instructions never name or target
+a specific agent or harness (see [`skills/AGENTS.md`](skills/AGENTS.md)).
 
 - Start from the example: `cp -r skills/example skills/<your-skill-name>`
 - Format rules and checklist: [`docs/authoring.md`]({% if enable_docs %}docs/authoring.md{% else %}AGENTS.md{% endif %})

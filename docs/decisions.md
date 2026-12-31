@@ -365,3 +365,21 @@ rather than restructuring.
 **Why:** one skill distribution mechanism for dev features, no `skills` CLI
 command piles in the CSV, and parity with upstream so `upstream-diff` stays
 meaningful and future template updates stay cheap.
+
+## Skills are agent-agnostic (2026-12-31)
+
+**Decision:** published skills must work with any Agent Skills client. Naming
+or targeting a specific agent or harness (Claude Code, Codex, OpenClaw, Cursor,
+Gemini, Copilot, …) is a forbidden antipattern in a skill's directory name,
+`name`, `description`, instructions, metadata, paths or scripts. Agent-specific
+setup stays outside `skills/` (`.config/mise/`,
+`.config/skillsets/conf.d/`, optional root `plugin.json`).
+
+**Where it is documented:** `template/skills/AGENTS.md.jinja`,
+`template/AGENTS.md.jinja`, `template/README.md.jinja`,
+`template/docs/authoring.md.jinja`, `template/docs/publishing.md.jinja`,
+`template/skills/example/SKILL.md`, root `README.md` and root `AGENTS.md`
+(rule 9). It is a documentation rule, not yet a validator failure: detecting
+agent names in prose would false-positive on legitimate references (for
+example comparisons or migration notes), so the contract lives in the review
+checklist.

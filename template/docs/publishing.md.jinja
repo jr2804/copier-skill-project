@@ -20,6 +20,12 @@ This template ships **no Claude-specific manifests** (`marketplace.json`,
 skills regardless; the durable distribution channel is the git repository
 itself, installable with the standard skills CLI.
 
+Skills themselves stay **agent-agnostic**: never name or target a specific
+agent or harness (Claude Code, Codex, OpenClaw, Cursor, …) in a skill's
+directory name, `name`, `description`, instructions or metadata. Any
+client-specific setup belongs outside `skills/`, never inside a published
+skill.
+
 {% if include_portable_plugin %}## Portable manifest
 
 The root `plugin.json` follows the vendor-neutral Agent Plugins 1.0.0 schema

@@ -60,6 +60,28 @@ skills/                     # grouped by category
 - Skill names are unique across the whole repository: `skills/essay/` and
   `skills/writing/essay/` may not both be named `essay`.
 
+## Agent-agnostic skills
+
+A published skill must work with **any** Agent Skills client. Naming a specific
+agent or harness (Claude Code, Codex, OpenClaw, Cursor, Gemini, Copilot, …) is
+a forbidden antipattern:
+
+- Do not put an agent or harness name in the skill directory or `name`
+  (`skills/claude-review/`, `name: codex-plan`).
+- Do not write descriptions or instructions that target one client ("Use this
+  in Claude Code", "OpenClaw should call …", "the Codex tool …"). State what
+  the skill does and when to use it, in client-neutral terms.
+- Do not require agent-specific tools, paths, config files or environment
+  variables. Keep `allowed-tools` to the portable spec field; do not add
+  vendor frontmatter such as `argument-hint` or `model`.
+- Put agent-specific setup outside `skills/`: dev tooling and MCP config in
+  `.config/mise/` and `.config/skillsets/conf.d/`, and the optional portable
+  manifest at the repository root (`plugin.json`).
+
+Good: `description: Review a diff for security issues. Use when checking
+changes before a commit.` Bad: `description: Security review for Claude Code
+using its Bash tool.`
+
 {% if skillsets_layout != 'none' %}## Local skills vs external references
 
 Skills under `skills/` are the **portable** publication surface: the validator,

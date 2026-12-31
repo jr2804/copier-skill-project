@@ -16,7 +16,8 @@ cp -r skills/example skills/<your-skill-name>
 
 - `SKILL.md` — the only file an agent reads before deciding to use the skill.
   Frontmatter fields are limited to the portable set; `name` must equal the
-  directory name.
+  directory name. Instructions stay agent-agnostic: never name or target a
+  specific agent or harness (Claude Code, Codex, OpenClaw, …).
 - `scripts/example.py` — a portable PEP 723 script. Skills are copied out of
   this repository, so scripts never import the repository package.
 - `tests/test_example.py` — lean tests that run with the repository suite.

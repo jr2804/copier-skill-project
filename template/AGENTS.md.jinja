@@ -11,6 +11,11 @@
   most three levels below `skills/`. A directory that holds a `SKILL.md` is one
   skill and shadows everything below it, and skill names are unique across the
   whole repository.
+- Keep skills agent-agnostic: never name, target or require a specific agent
+  or harness (Claude Code, Codex, OpenClaw, …) in a skill's directory name,
+  `name`, `description`, instructions or metadata, and never assume its tools
+  or paths. Agent-specific setup belongs outside `skills/` (`.config/mise/`,
+  `.config/skillsets/conf.d/`, the optional root `plugin.json`).
 - Keep skills portable: no imports of `{{ package_slug }}`, scripts use PEP 723
   inline metadata and run with `uv run`. Lean tests live inside the skill
   directory (`tests/`) and are collected by the repository suite.

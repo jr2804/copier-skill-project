@@ -43,6 +43,11 @@ a Python toolchain that validates and packages those skills.
 8. **Upstream fixtures contain literal braces.** Upstream `data/*.csv` and
    `conf.d/mcp.toml` legitimately contain `{{...}}`; keep them on the
    allowlist in `tests/test_render.py::test_no_unrendered_jinja`.
+9. **Published skills are agent-agnostic.** Never name, target or require a
+   specific agent or harness (Claude Code, Codex, OpenClaw, Cursor, …) in a
+   skill's directory name, `name`, `description`, instructions or metadata;
+   keep that requirement in `template/skills/AGENTS.md.jinja` and the
+   generated README/authoring docs.
 
 ## Commands
 

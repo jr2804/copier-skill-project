@@ -278,6 +278,20 @@ def test_skillsets_machinery(
         assert "skillsets" not in minimal_quality.read_text(encoding="utf-8")
 
 
+def test_skills_are_documented_as_agent_agnostic(full_project: Path) -> None:
+    """The agent-agnostic contract is explicit in generated docs, not implied."""
+    for relative in (
+        "README.md",
+        "AGENTS.md",
+        "skills/AGENTS.md",
+        "docs/authoring.md",
+        "docs/publishing.md",
+    ):
+        text = (full_project / relative).read_text(encoding="utf-8").lower()
+        assert "agent-agnostic" in text, relative
+        assert "claude code" in text and "codex" in text and "openclaw" in text, relative
+
+
 def test_legacy_include_skillsets_answer_maps_to_file(tmp_path: Path) -> None:
     """An answers file from before `skillsets_layout` keeps its declaration."""
     legacy = {key: value for key, value in FULL_ANSWERS.items() if key != "skillsets_layout"}

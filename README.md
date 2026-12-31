@@ -147,10 +147,14 @@ copier-uv-plus and behave exactly as they do there.
   `description`, and the optional `license`, `compatibility`, `metadata`,
   `allowed-tools` keys. No version fields anywhere — releases are git tags, so
   `npx skills add owner/repo@v1.2.3` pins them.
-- **Skills stay portable**: helper scripts carry PEP 723 inline metadata and
-  never import the repository package, so a skill can be copied into another
-  repository — or installed from a zip — and still work. **uv (and mise) are
-  mandatory**: no `requirements.txt` fallback exists or will be added.
+- **Skills stay portable and agent-agnostic**: helper scripts carry PEP 723
+  inline metadata and never import the repository package, so a skill can be
+  copied into another repository — or installed from a zip — and still work.
+  Skills never name, target or require a specific agent or harness (Claude
+  Code, Codex, OpenClaw, Cursor, …) in their directory name, `name`,
+  `description`, instructions or metadata; agent-specific setup lives outside
+  `skills/`. **uv (and mise) are mandatory**: no `requirements.txt` fallback
+  exists or will be added.
 - **Lean tests inside the skill**: `skills/<name>/tests/` is collected by the
   repository suite but excluded from archives — structure and `--help` checks,
   nothing heavier.
