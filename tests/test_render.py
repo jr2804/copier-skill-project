@@ -251,6 +251,25 @@ def test_dev_skill_machinery(full_project: Path, minimal_project: Path) -> None:
     assert "skills.csv" not in installer
     assert 'nargs="+"' in installer
     assert "for agent in args.ai_agents" in installer
+    assert "present_mcp_names" in installer
+    for config in (
+        ".mcp.json",
+        ".codex/config.toml",
+        "opencode.jsonc",
+        "opencode.json",
+        ".pi/mcp.json",
+        ".cursor/mcp.json",
+        ".vscode/mcp.json",
+        ".gemini/settings.json",
+        ".amp/settings.json",
+        ".kiro/settings/mcp.json",
+        ".junie/mcp/mcp.json",
+        "kilo.json",
+    ):
+        assert config in installer
+    assert 'shutil.which("add-mcp")' in installer
+    assert '("bun", "x", "add-mcp")' in installer
+    assert '"--installed"' in installer
 
     skillset = (full_project / ".config/skillsets/conf.d/coding.toml").read_text(encoding="utf-8")
     assert "[skillsets.coding]" in skillset
