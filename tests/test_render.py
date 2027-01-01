@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,10 @@ import yaml
 from copier import run_copy
 
 TEMPLATE_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TEMPLATE_ROOT))
+
+from extensions import pages_url
+
 # .csv is excluded: copier copies non-`.jinja` files verbatim, and the
 # upstream dev-features table contains literal `{{…}}` usage examples.
 TEXT_SUFFIXES = {".md", ".py", ".toml", ".yml", ".yaml", ".json", ".txt", ".cfg", ".ini"}
@@ -142,6 +147,18 @@ def test_example_skill_is_scaffolded(full_project: Path, minimal_project: Path) 
     assert "Use when" in skill_md
 
 
+def test_zensical_site_url_uses_github_pages(full_project: Path) -> None:
+    """The documentation site URL points at GitHub Pages for GitHub repos."""
+    zensical = (full_project / "zensical.toml").read_text(encoding="utf-8")
+    assert 'site_url = "https://janedoe.github.io/demo-skills/"' in zensical
+
+
+def test_pages_url_leaves_non_github_urls_unchanged() -> None:
+    """Non-GitHub repository URLs pass through the pages_url filter untouched."""
+    url = "https://codeberg.org/janedoe/demo-skills"
+    assert pages_url(url) == url
+
+
 def test_manifests(full_project: Path) -> None:
     """Portable manifest only; no Claude-specific plugin or marketplace files."""
     portable = json.loads((full_project / "plugin.json").read_text(encoding="utf-8"))
@@ -167,6 +184,7 @@ def test_dev_skill_machinery(full_project: Path, minimal_project: Path) -> None:
     for relative in (
         ".config/mise/data/skills.csv",
         ".config/mise/conf.d/skills.toml",
+        ".config/skillsets/conf.d/documentation.toml",
         ".config/skillsets/conf.d/figures.toml",
         ".config/skillsets/conf.d/rust.toml",
         "skills-lock.json",

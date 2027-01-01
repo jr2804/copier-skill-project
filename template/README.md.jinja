@@ -246,9 +246,9 @@ uv run {{ project_slug }} --version
 ├── docs/                       # Zensical documentation
 {%- endif %}
 {%- if layout == 'src' %}
-├── src/{{ package_slug }}/     # repository tooling package
+├── src/{{ package_slug }}/{{ ' ' * (23 - (package_slug|length)) }}# repository tooling package
 {%- else %}
-├── {{ package_slug }}/         # repository tooling package
+├── {{ package_slug }}/{{ ' ' * (27 - (package_slug|length)) }}# repository tooling package
 {%- endif %}
 ├── tests/
 ├── .config/mise/               # task definitions

@@ -27,21 +27,21 @@ jobs:
       url: {% raw %}${{ steps.deployment.outputs.page_url }}{% endraw %}
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
         fetch-tags: true
     - name: Setup Python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: "{{ python_version }}"
     - name: Setup uv
-      uses: astral-sh/setup-uv@v5
+      uses: astral-sh/setup-uv@v7
       with:
         enable-cache: true
         cache-dependency-glob: pyproject.toml
     - name: Setup mise
-      uses: jdx/mise-action@v2
+      uses: jdx/mise-action@v5
       with:
         install: true
     - name: Install dependencies
@@ -50,6 +50,8 @@ jobs:
       run: mise docs
     - name: Setup Pages
       uses: actions/configure-pages@v5
+      with:
+        enablement: true
     - name: Upload artifact
       uses: actions/upload-pages-artifact@v3
       with:

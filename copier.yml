@@ -26,6 +26,7 @@ _jinja_extensions:
   - extensions.py:SlugifyExtension
   - extensions.py:ReadCsvExtension
   - extensions.py:SkillsetsExtension
+  - extensions.py:PagesUrlExtension
 
 # Conditional file exclusions
 #
@@ -67,6 +68,7 @@ _exclude:
   - "{% if not include_mcp_tasks or 'coding' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/coding.toml{% endif %}"
   - "{% if not include_mcp_tasks or 'dev' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/dev.toml{% endif %}"
   - "{% if not include_mcp_tasks or 'docs' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/docs.toml{% endif %}"
+  - "{% if not include_mcp_tasks or 'documentation' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/documentation.toml{% endif %}"
   - "{% if not include_mcp_tasks or 'figures' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/figures.toml{% endif %}"
   - "{% if not include_mcp_tasks or 'general' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/general.toml{% endif %}"
   - "{% if not include_mcp_tasks or 'rust' not in feature_groups.split(',')|map('trim') %}.config/skillsets/conf.d/rust.toml{% endif %}"

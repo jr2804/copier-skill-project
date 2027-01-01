@@ -122,6 +122,36 @@ class SkillsetsExtension(Extension):
         environment.globals["skillset_groups"] = _skillset_groups
 
 
+_GITHUB_REPO_URL = re.compile(r"^https?://github\.com/([^/]+)/([^/]+?)(?:\.git)?/?$")
+
+
+def pages_url(repo_url: str | None) -> str:
+    """Map a GitHub repository URL to its GitHub Pages site URL.
+
+    ``https://github.com/<owner>/<repo>`` becomes
+    ``https://<owner>.github.io/<repo>/``. A ``<owner>.github.io`` repository
+    becomes ``https://<owner>.github.io/``. Any other URL is returned unchanged.
+    """
+    if not repo_url:
+        return ""
+    original = str(repo_url)
+    match = _GITHUB_REPO_URL.match(original.strip())
+    if not match:
+        return original
+    owner, repo = match.groups()
+    if repo.lower() == f"{owner.lower()}.github.io":
+        return f"https://{owner}.github.io/"
+    return f"https://{owner}.github.io/{repo}/"
+
+
+class PagesUrlExtension(Extension):
+    """Extension that adds the pages_url filter for GitHub Pages site URLs."""
+
+    def __init__(self, environment):
+        super().__init__(environment)
+        environment.filters["pages_url"] = pages_url
+
+
 class CurrentYearExtension(Extension):
     """Extension that adds current_year, system, and repo helpers."""
 
