@@ -12,7 +12,7 @@ a Python toolchain that validates and packages those skills.
 | `extensions.py`       | Jinja filters used by `copier.yml` (slugify, git, `repo_slug`, CSV).        |
 | `template/`           | The rendered tree (`_subdirectory: template`). All paths below refer to it. |
 | `template/skills/`    | Plain (non-Jinja) example skill; the model for hand-authored skills.        |
-| `data/*.csv`          | Dev-feature catalogues read by the `feature_groups` question default.       |
+| `data/*.csv`          | Dev-feature catalogue (explicit `enabled` defaults) read by the `feature_groups` default. |
 | `tests/test_render.py`| Renders the template twice (maximal and minimal answers) and asserts the result. |
 | `scripts/upstream-diff`| Diffs `template/` against a fresh copier-uv-plus checkout.                 |
 | `scripts/next-calver-tag`| Computes the next `YYYY.MM.N` (0-indexed monthly) tag used by CI.        |

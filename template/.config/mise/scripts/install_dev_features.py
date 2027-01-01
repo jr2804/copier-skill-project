@@ -3,8 +3,8 @@
 
 The CSV in ``.config/mise/data/`` and the skillset files in
 ``.config/skillsets/conf.d/`` are the single source of truth: edit them (flip
-``enabled`` from 0 to 1, add a row, comment out a skill) and re-run the mise
-task. This script is what ``mise run add-mcp-servers`` invokes.
+``enabled`` from 0 to 1, add a row) and re-run the mise task. This script is
+what ``mise add-mcp-servers opencode pi`` invokes.
 
 Rows with ``enabled=1`` are installed/registered; rows with ``enabled=0`` are
 dormant and actively removed (best-effort — removals of never-installed
@@ -187,12 +187,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     mcp = sub.add_parser("add-mcp-servers", help="install dev-feature tools and register MCP servers and skillsets")
-    mcp.add_argument("ai_agent", help="target assistant: claude-code, codex, opencode, ...")
+    mcp.add_argument("ai_agents", nargs="+", metavar="ai_agent", help="target assistant(s): claude-code, codex, opencode, pi, ...")
     args = parser.parse_args(argv)
 
     failures = 0
     if args.command == "add-mcp-servers":
-        failures = add_mcp_servers(args.ai_agent, mise_env="local") + add_skillsets(args.ai_agent)
+        for agent in args.ai_agents:
+            failures += add_mcp_servers(agent, mise_env="local") + add_skillsets(agent)
     if failures:
         print(f"{failures} command(s) failed", file=sys.stderr)
         return 1

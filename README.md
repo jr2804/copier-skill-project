@@ -82,7 +82,7 @@ mise run docs             # build the documentation site
 
 The questionnaire's dev-features section (`include_mcp_tasks`,
 `feature_groups`) is about tools, MCP servers and dev skills used **for
-developing your skill** (`mise run add-mcp-servers`, driven by
+developing your skill** (`mise add-mcp-servers opencode pi`, driven by
 `.config/mise/data/dev-features.csv` and the static skillsets in
 `.config/skillsets/conf.d/`) — the skills you publish are never questionnaire
 data: you author them by hand under `skills/`.
@@ -137,7 +137,7 @@ a category directory is also what a skillset names as one source.
 | `include_github_actions` | `false` | `ci.yml` (quality, skills, tests), `docs.yml` (Pages) and `release.yml` |
 | `release_versioning` | `calendar` | tag-based or calendar versioning in CI |
 | `include_mcp_tasks` | `true` | dev-feature machinery: `add-mcp-servers` task, `.config/mise/data/dev-features.csv` and static `.config/skillsets/conf.d/*.toml` files (registered as `skillsets-<group>` MCP servers) |
-| `feature_groups` | all groups except opt-in `figures` | which feature groups ship enabled in the CSV and which skillset files are copied |
+| `feature_groups` | all groups except opt-in `figures` | which static skillset files are copied; the CSV keeps explicit `enabled` defaults (only `skillsets-mcp` is enabled) |
 
 There is deliberately **no `skills` question** and no Claude-specific plugin or
 marketplace manifest: published skills live at `skills/<name>/SKILL.md` and are

@@ -170,7 +170,7 @@ dependency and requires Python 3.14+. Details:
 | `mise test` | pytest with a 100% coverage gate |
 {%- endif %}
 {%- if include_mcp_tasks %}
-| `mise run add-mcp-servers <agent>` | install enabled dev-feature tools and register MCP servers and skillsets |
+| `mise add-mcp-servers opencode pi` | install enabled dev-feature tools and register MCP servers and skillsets for one or more agents |
 {%- endif %}
 | `mise run skills-validate` | validate every `SKILL.md` (frontmatter, links, scripts, layout) |
 | `mise run skills-validate-strict` | same, failing on warnings (CI) |
@@ -203,12 +203,14 @@ dependency and requires Python 3.14+. Details:
 This project includes optional AI-agent tooling. After `mise dev`, install with:
 
 ```bash
-mise run add-mcp-servers <agent>   # register MCP servers and skillsets (claude-code, codex, opencode, ...)
+mise add-mcp-servers opencode pi   # register MCP servers and skillsets (claude-code, codex, opencode, pi, ...)
 ```
 
-Enabled tools and MCP servers are listed in `.config/mise/data/dev-features.csv`.
-Agent skills are served over MCP by the skillsets declared in
-`.config/skillsets/conf.d/*.toml`; nothing is copied into the project.
+Enabled tools and MCP servers are listed in `.config/mise/data/dev-features.csv`
+(the `enabled` column is explicit: `skillsets-mcp` is on by default, other rows
+are dormant until you flip them to `1`). Agent skills are served over MCP by
+the skillsets declared in `.config/skillsets/conf.d/*.toml`; nothing is copied
+into the project.
 {%- endif %}
 
 {%- if enable_cli %}

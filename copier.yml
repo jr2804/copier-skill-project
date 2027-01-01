@@ -249,17 +249,17 @@ include_quality_tasks:
 
 include_mcp_tasks:
   type: bool
-  help: Include dev-feature tools/MCP/skillset registration tasks (mise run add-mcp-servers, driven by data/dev-features.csv and .config/skillsets/conf.d)
+  help: Include dev-feature tools/MCP/skillset registration tasks (mise add-mcp-servers opencode pi, driven by data/dev-features.csv and .config/skillsets/conf.d)
   default: true
 
-# Feature groups — common selection for dev-features AND skillsets (only shown when include_mcp_tasks is true).
-# Selected groups flip their rows' `enabled` column to 1 in the generated CSV
-# and render their `.config/skillsets/conf.d/<group>.toml`. All CSV rows are always
-# copied so individual features can be toggled later by editing the CSV
-# (enabled=1/0) without re-running copier.
+# Feature groups — select which static skillset declarations are copied (only shown when include_mcp_tasks is true).
+# The selected groups render their `.config/skillsets/conf.d/<group>.toml`. All CSV
+# rows are always copied with their explicit `enabled` value (skillsets-mcp is
+# enabled by default; every other row is dormant with enabled=0) so individual
+# features can be toggled later by editing the CSV without re-running copier.
 feature_groups:
   type: str
-  help: "Feature groups to enable (comma-separated, auto-derived from data/dev-features.csv and skillset files; figures stays opt-in; unselected rows stay in the CSV with enabled=0)"
+  help: "Feature groups to copy as .config/skillsets/conf.d/<group>.toml (comma-separated, auto-derived from data/dev-features.csv and skillset files; figures stays opt-in; the dev-features CSV always keeps its explicit enabled defaults)"
   default: "{{ ((read_csv('data/dev-features.csv') | map(attribute='category') | list + skillset_groups()) | unique | reject('equalto', 'figures') | sort | join(',')) }}"
   when: "{{ include_mcp_tasks }}"
 
@@ -278,7 +278,7 @@ _tasks:
   # Beads issue tracker: do NOT auto-initialize (bd is not installed yet at
   # post-gen time and re-init on updates causes noise) — just print how-to.
   # uv-only project rule: `uv run python` works on every platform uv supports.
-  - "{% if include_mcp_tasks and 'tracking' in feature_groups %}uv run python -c \"import os,sys; sys.exit(0) if os.path.isdir('.beads') else print('Beads issue tracking selected but not initialized. After installing tools (mise run add-mcp-servers), run: bd init --quiet --skip-agents --prefix {{ (project_slug|slugify(''))[:5] }}')\"{% endif %}"
+  - "{% if include_mcp_tasks and 'tracking' in feature_groups %}uv run python -c \"import os,sys; sys.exit(0) if os.path.isdir('.beads') else print('Beads issue tracking selected but not initialized. After installing tools (mise add-mcp-servers opencode pi), run: bd init --quiet --skip-agents --prefix {{ (project_slug|slugify(''))[:5] }}')\"{% endif %}"
   - "git add -A"
   # Commit only if there are staged changes (no-op on updates with no diff)
   - 'git diff --cached --quiet || git commit -m "Initial commit from copier-skill-project"'
@@ -301,7 +301,7 @@ _message_after_copy: |
     mise test                # pytest, including the tests inside each skill
 
   Dev tools, MCP servers and skillsets (optional):
-    mise run add-mcp-servers <agent>   # registers enabled tools/MCP servers and .config/skillsets/conf.d
+    mise add-mcp-servers opencode pi   # registers enabled tools/MCP servers and .config/skillsets/conf.d for each agent
   {% if skillsets_layout != 'none' %}
   Skillsets (optional, hand-authored from here on):
     mise run skillsets-validate   # check the declaration offline
@@ -313,4 +313,4 @@ _message_after_update: |
   {{ project_title }} updated.
   Review the diff, then run `mise all` (test + lint + format + skills-validate).
   If new dev-features or skillsets appeared in .config/mise/data/dev-features.csv
-  or .config/skillsets/conf.d, review them and run `mise run add-mcp-servers <agent>`.
+  or .config/skillsets/conf.d, review them and run `mise add-mcp-servers opencode pi`.

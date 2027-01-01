@@ -1,22 +1,23 @@
-category,tool,tool_value,mcp_command,mcp_name
-codebase,github:yoanbernabeu/grepai,latest,grepai mcp-serve,grepai
-codebase,npm:@colbymchenry/codegraph,latest,codegraph serve --mcp,codegraph
-codebase,pypi:repowise,latest,repowise mcp .,repowise
-codebase,github:1broseidon/ketch,latest,ketch mcp serve,ketch
-dev,github:AlmogBaku/debug-skill,latest,,
-dev,github:rtk-ai/rtk,latest,,
-docs,pypi:kompend,"{ version = ""latest"", extras = [""pdf-full"", ""ocr""], uvx_args = ""-p 3.13 --index https://download.pytorch.org/whl/cu126 --index-strategy unsafe-best-match"" }",,
-figures,npm:@drawio/mcp,latest,mise x npm:@drawio/mcp -- drawio-mcp,drawio
-general,,,bun x @wonderwhy-er/desktop-commander@latest,desktop-commander
-general,,,bun x @modelcontextprotocol/server-sequential-thinking,sequential-thinking
-slop,pypi:sloppylint,latest,,
-slop,pypi:ai-slop-detector,"{ version = ""latest"", extras = [""all""] }",,
-slop,github:deterministic-machines/deslop-please,latest,,
-slop,github:EL4CTEO/shrink-anything,latest,shrink-anything mcp,shrink-anything
-slop,npm:@yuvrajangadsingh/vibecheck,latest,vibecheck --mcp,vibecheck
-slop,npm:aislop,latest,mise x --command aislop-mcp,aislop
-slop,github:djinn-soul/CytoScnPy,latest,cytoscnpy mcp-server,cytoscnpy
-slop,github:ChuprinaDaria/Vibecode-Cleaner-Fartrun,latest,fartrun mcp,fartrun
-tracking,github:gastownhall/beads,latest,,
-tracking,github:dolthub/dolt,latest,,
-tracking,pypi:beads-mcp,"{ version = ""latest"", uvx_args = ""-p 3.13"" }",mise x --command beads-mcp,beads
+enabled,category,tool,tool_value,mcp_command,mcp_name
+0,codebase,github:yoanbernabeu/grepai,latest,grepai mcp-serve,grepai
+0,codebase,npm:@colbymchenry/codegraph,latest,codegraph serve --mcp,codegraph
+0,codebase,pypi:repowise,latest,repowise mcp .,repowise
+0,codebase,github:1broseidon/ketch,latest,ketch mcp serve,ketch
+0,dev,github:AlmogBaku/debug-skill,latest,,
+0,dev,github:rtk-ai/rtk,latest,,
+1,dev,pypi:skillsets-mcp,latest,uvx skillsets-mcp serve --config .config/skillsets,skillsets-mcp
+0,docs,pypi:kompend,"{ version = ""latest"", extras = [""pdf-full"", ""ocr""], uvx_args = ""-p 3.13 --index https://download.pytorch.org/whl/cu126 --index-strategy unsafe-best-match"" }",,
+0,figures,npm:@drawio/mcp,latest,mise x npm:@drawio/mcp -- drawio-mcp,drawio
+0,general,,,bun x @wonderwhy-er/desktop-commander@latest,desktop-commander
+0,general,,,bun x @modelcontextprotocol/server-sequential-thinking,sequential-thinking
+0,slop,pypi:sloppylint,latest,,
+0,slop,pypi:ai-slop-detector,"{ version = ""latest"", extras = [""all""] }",,
+0,slop,github:deterministic-machines/deslop-please,latest,,
+0,slop,github:EL4CTEO/shrink-anything,latest,shrink-anything mcp,shrink-anything
+0,slop,npm:@yuvrajangadsingh/vibecheck,latest,vibecheck --mcp,vibecheck
+0,slop,npm:aislop,latest,mise x --command aislop-mcp,aislop
+0,slop,github:djinn-soul/CytoScnPy,latest,cytoscnpy mcp-server,cytoscnpy
+0,slop,github:ChuprinaDaria/Vibecode-Cleaner-Fartrun,latest,fartrun mcp,fartrun
+0,tracking,github:gastownhall/beads,latest,,
+0,tracking,github:dolthub/dolt,latest,,
+0,tracking,pypi:beads-mcp,"{ version = ""latest"", uvx_args = ""-p 3.13"" }",mise x --command beads-mcp,beads

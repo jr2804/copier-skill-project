@@ -229,18 +229,28 @@ def test_dev_skill_machinery(full_project: Path, minimal_project: Path) -> None:
 
     dev_features = (full_project / ".config/mise/data/dev-features.csv").read_text(encoding="utf-8")
     assert dev_features.startswith("enabled,category,tool,tool_value,mcp_command,mcp_name\n")
-    assert any(line.startswith("0,codebase,") for line in dev_features.splitlines())
-    assert any(line.startswith("1,docs,") for line in dev_features.splitlines())
+    rows = dev_features.splitlines()[1:]
+    enabled_rows = [line for line in rows if line.startswith("1,")]
+    assert enabled_rows == [
+        "1,dev,pypi:skillsets-mcp,latest,uvx skillsets-mcp serve --config .config/skillsets,skillsets-mcp"
+    ]
+    assert all(line.startswith("0,") for line in rows if line not in enabled_rows)
+    assert any(line.startswith("0,codebase,") for line in rows)
+    assert any(line.startswith("0,docs,") for line in rows)
 
     mcp = (full_project / ".config/mise/conf.d/mcp.toml").read_text(encoding="utf-8")
     assert "add-mcp-servers" in mcp
     assert "add-skills" not in mcp
+    assert 'arg "<ai_agent>" var=#true' in mcp
+    assert "usage.ai_agent | join(sep=' ')" in mcp
 
     installer = (full_project / ".config/mise/scripts/install_dev_features.py").read_text(encoding="utf-8")
     assert "uvx" in installer
     assert "skillsets-mcp" in installer
     assert "add-skills" not in installer
     assert "skills.csv" not in installer
+    assert 'nargs="+"' in installer
+    assert "for agent in args.ai_agents" in installer
 
     skillset = (full_project / ".config/skillsets/conf.d/coding.toml").read_text(encoding="utf-8")
     assert "[skillsets.coding]" in skillset
