@@ -113,8 +113,8 @@ def test_copier_resolves_calver_tags(tmp_path: Path) -> None:
         assert get_latest_tag(str(repo)) == expected
 
 
-def test_ci_workflow_tags_after_render_without_creating_release() -> None:
-    """CI tags `main` after `render` succeeds and creates no GitHub Release."""
+def test_ci_workflow_tags_after_render_and_creates_release() -> None:
+    """CI tags `main` after `render` succeeds and creates a GitHub Release."""
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
     assert workflow["permissions"] == {"contents": "read"}
 
@@ -126,5 +126,5 @@ def test_ci_workflow_tags_after_render_without_creating_release() -> None:
     raw_text = CI_WORKFLOW.read_text(encoding="utf-8")
     assert "./scripts/next-calver-tag" in raw_text
     assert "git tag -a" in raw_text
-    assert "action-gh-release" not in raw_text
+    assert "action-gh-release" in raw_text
     assert "gh release" not in raw_text

@@ -89,8 +89,10 @@ jobs:
         git push origin "$version"
 {% endif %}
 
-    - name: Build package
-      run: uv build
+    - name: Bundle skills
+      run: |
+        uv run python scripts/bundle_skills.py --destination dist
+        (cd dist && sha256sum *.zip > SHA256SUMS)
 
     - name: Create release
       uses: softprops/action-gh-release@v2

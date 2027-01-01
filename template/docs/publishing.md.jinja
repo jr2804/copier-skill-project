@@ -11,7 +11,7 @@ command.
 | Channel | Command | Needs |
 |---------|---------|-------|
 | skills CLI | `npx skills add <owner>/<repo>` | public repository |
-| skills CLI, pinned | `npx skills add <owner>/<repo>@v1.2.3` | a release tag |
+| skills CLI, pinned | `npx skills add <owner>/<repo>@{{ '2027.01.0' if release_versioning == 'calendar' else 'v1.2.3' }}` | a release tag |
 | skills CLI, one skill | `npx skills add <owner>/<repo> --skill <name>` | public repository |
 | Manual | clone, then copy `skills/<name>/` into the agent's skill directory | nothing |
 

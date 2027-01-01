@@ -214,7 +214,7 @@ release_versioning:
   choices:
     Manual tag releases (v*): tag
     Automatic calendar releases (YYYY.MM.N): calendar
-  default: tag
+  default: calendar
   when: "{{ include_github_actions }}"
 
 auto_setup_mise:

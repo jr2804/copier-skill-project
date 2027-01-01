@@ -159,6 +159,28 @@ def test_pages_url_leaves_non_github_urls_unchanged() -> None:
     assert pages_url(url) == url
 
 
+def test_calendar_release_versioning_wording(tmp_path: Path, full_project: Path) -> None:
+    """Calendar mode rewrites version wording and bundles skills for release."""
+    project = render(
+        tmp_path / "demo-skills",
+        {**FULL_ANSWERS, "release_versioning": "calendar"},
+    )
+
+    changelog = (project / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert "Calendar Versioning" in changelog
+    assert "2027.01.0" in changelog
+    assert "@2027.01.0" in (project / "README.md").read_text(encoding="utf-8")
+
+    release = (project / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    assert "Compute next calendar version" in release
+    assert "scripts/bundle_skills.py" in release
+    assert "SHA256SUMS" in release
+
+    tag_changelog = (full_project / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert "Semantic Versioning" in tag_changelog
+    assert "@v1.2.3" in (full_project / "README.md").read_text(encoding="utf-8")
+
+
 def test_manifests(full_project: Path) -> None:
     """Portable manifest only; no Claude-specific plugin or marketplace files."""
     portable = json.loads((full_project / "plugin.json").read_text(encoding="utf-8"))

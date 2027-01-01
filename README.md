@@ -135,7 +135,7 @@ a category directory is also what a skillset names as one source.
 | `include_portable_plugin` | `false` | root `plugin.json` (vendor-neutral Agent Plugins 1.0.0) |
 | `skillsets_layout` | `none` | `none`, `file` (root `skillsets.toml`) or `directory` (`skillsets/<project-slug>.toml`, one file per skillset); adds `skillsets-mcp` dev dependency and `skillsets-*` tasks |
 | `include_github_actions` | `false` | `ci.yml` (quality, skills, tests), `docs.yml` (Pages) and `release.yml` |
-| `release_versioning` | `tag` | tag-based or calendar versioning in CI |
+| `release_versioning` | `calendar` | tag-based or calendar versioning in CI |
 | `include_mcp_tasks` | `true` | dev-feature machinery: `add-mcp-servers` task, `.config/mise/data/dev-features.csv` and static `.config/skillsets/conf.d/*.toml` files (registered as `skillsets-<group>` MCP servers) |
 | `feature_groups` | all groups except opt-in `figures` | which feature groups ship enabled in the CSV and which skillset files are copied |
 

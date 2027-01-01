@@ -69,7 +69,7 @@ npx skills add <owner>/{{ project_slug }}
 {%- endif %}
 ```
 
-Release tags pin a version: `npx skills add <owner>/<repo>@v1.2.3`. Archives
+Release tags pin a version: `npx skills add <owner>/<repo>@{{ '2027.01.0' if release_versioning == 'calendar' else 'v1.2.3' }}`. Archives
 built by `mise run skills-bundle` land in `dist/` as reviewable release
 artifacts.
 
