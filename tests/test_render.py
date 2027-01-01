@@ -181,6 +181,20 @@ def test_calendar_release_versioning_wording(tmp_path: Path, full_project: Path)
     assert "@v1.2.3" in (full_project / "README.md").read_text(encoding="utf-8")
 
 
+def test_uv_dynamic_versioning_pattern_matches_release_scheme(
+    tmp_path: Path,
+    full_project: Path,
+) -> None:
+    """Calendar tags get a matching dunamai pattern; tag mode keeps the default."""
+    project = render(
+        tmp_path / "demo-skills",
+        {**FULL_ANSWERS, "release_versioning": "calendar"},
+    )
+    pattern = r"pattern = '^(?P<base>\d+(\.\d+)*)'"
+    assert pattern in (project / "pyproject.toml").read_text(encoding="utf-8")
+    assert "pattern =" not in (full_project / "pyproject.toml").read_text(encoding="utf-8")
+
+
 def test_manifests(full_project: Path) -> None:
     """Portable manifest only; no Claude-specific plugin or marketplace files."""
     portable = json.loads((full_project / "plugin.json").read_text(encoding="utf-8"))

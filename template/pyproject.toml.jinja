@@ -61,6 +61,10 @@ source = "uv-dynamic-versioning"
 
 [tool.uv-dynamic-versioning]
 fallback-version = "0.0.0"
+{% if release_versioning == "calendar" -%}
+# Calendar tags (2027.01.0) are not dunamai's default shape.
+pattern = '^(?P<base>\d+(\.\d+)*)'
+{% endif %}
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "skills"]  # skills: the lean tests inside each skill directory
