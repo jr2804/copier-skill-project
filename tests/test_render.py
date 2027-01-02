@@ -252,8 +252,19 @@ def test_dev_skill_machinery(full_project: Path, minimal_project: Path) -> None:
     assert 'nargs="+"' in installer
     assert "for agent in args.ai_agents" in installer
 
-    skillset = (full_project / ".config/skillsets/conf.d/coding.toml").read_text(encoding="utf-8")
-    assert "[skillsets.coding]" in skillset
+    coding = (full_project / ".config/skillsets/conf.d/coding.toml").read_text(encoding="utf-8")
+    assert "[skillsets.coding]" in coding
+    assert '{ path = "gh:jr2804/python-skills", kind = "skillsets" }' in coding
+    assert "gh:jr2804/pyreorder" not in coding
+    assert "gh:alinaqi/claude-bootstrap" not in coding
+    assert "gh:shadcn/improve" not in coding
+
+    docs = (full_project / ".config/skillsets/conf.d/docs.toml").read_text(encoding="utf-8")
+    assert "[skillsets.docs]" in docs
+    assert '{ path = "gh:jr2804/documentation-skills", kind = "skillsets" }' in docs
+    assert "gh:nicobailon/visual-explainer" not in docs
+    assert "gh:oil-oil/beautify-github-readme" not in docs
+    assert "cb:jr2804/copier-uv-plus/skills/project-docs" not in docs
 
 
 def test_tooling_and_tests_are_present(full_project: Path) -> None:
