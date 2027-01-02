@@ -36,13 +36,6 @@ files only-ours (all deliberate skill-layer additions), 18 diverged vendored
 files (all deliberate redesign changes: skill-oriented README/AGENTS/CLI,
 coverage tables, `to_nice_yaml` answers file, committed lockfile).
 
-**CI actions 2027-01-02:** bumped to current major tags:
-`actions/checkout@v7`, `actions/setup-python@v7`,
-`astral-sh/setup-uv@v10`, `jdx/mise-action@v5`,
-`actions/upload-artifact@v7`, `actions/configure-pages@v6`,
-`actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`,
-`softprops/action-gh-release@v3`.
-
 **Action versions 2027-01-02:** CI workflows here and in `template/.github/`
 use the current major tags: `actions/checkout@v7`,
 `actions/setup-python@v7`, `astral-sh/setup-uv@v10`, `jdx/mise-action@v5`,
