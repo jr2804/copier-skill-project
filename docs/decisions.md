@@ -38,7 +38,7 @@ coverage tables, `to_nice_yaml` answers file, committed lockfile).
 
 **Action versions 2027-01-02:** CI workflows here and in `template/.github/`
 use the current major tags: `actions/checkout@v7`,
-`actions/setup-python@v7`, `astral-sh/setup-uv@v10`, `jdx/mise-action@v5`,
+`actions/setup-python@v7`, `astral-sh/setup-uv@v10.4.2`, `jdx/mise-action@v5`,
 `actions/upload-artifact@v7`, `actions/configure-pages@v6`,
 `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5` and
 `softprops/action-gh-release@v3`.
