@@ -110,7 +110,9 @@ rationale. Cut first; split the subtree only as a last resort.
 ```bash
 mise all        # test + lint + format (composite task)
 mise test       # pytest with coverage gate (100%)
-mise lint       # ruff + ty + codespell
+mise lint       # ruff check --fix
+mise typecheck  # ty check
+mise spell      # codespell
 mise format     # ruff format + isort + pyreorder
 mise format-md  # rumdl over docs/, .agents/, ./ (Markdown only)
 ```

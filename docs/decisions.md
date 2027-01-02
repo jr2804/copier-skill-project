@@ -43,6 +43,12 @@ use the current major tags: `actions/checkout@v7`,
 `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5` and
 `softprops/action-gh-release@v3`.
 
+Also fixed 2027-01-02: the docs workflow path filter now includes package
+sources, `scripts/**`, `pyproject.toml`, `uv.lock` and `LICENSE`; the CI
+quality job runs `mise typecheck`; and generated docs list `mise lint`,
+`mise typecheck` and `mise spell` separately instead of describing `mise lint`
+as running all three.
+
 ## 2. Skills are hand-authored, never questionnaire data
 
 **Decision:** there is **no `skills` question**. Published skills are plain

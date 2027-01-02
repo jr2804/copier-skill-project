@@ -15,7 +15,9 @@ mise dev        # install dependencies (uv sync --dev)
 mise test       # run pytest with coverage
 {%- endif %}
 {%- if include_lint_tasks %}
-mise lint       # ruff + ty + codespell
+mise lint       # ruff check --fix
+mise typecheck  # ty check
+mise spell      # codespell
 {%- endif %}
 {%- if include_format_tasks %}
 mise format     # ruff format + isort + pyreorder

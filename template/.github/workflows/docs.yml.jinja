@@ -5,8 +5,17 @@ on:
     - main
     paths:
     - 'docs/**'
-    - 'zensical.toml'
+    - 'scripts/**'
     - 'README.md'
+    - 'LICENSE'
+    - 'pyproject.toml'
+    - 'uv.lock'
+    - 'zensical.toml'
+{% if layout == 'src' %}
+    - 'src/**'
+{% else %}
+    - '{{ package_slug }}/**'
+{% endif %}
     - '.github/workflows/docs.yml'
   workflow_dispatch:
 permissions:

@@ -285,6 +285,16 @@ def test_tooling_and_tests_are_present(full_project: Path) -> None:
     assert (full_project / "tests" / "test_authored_skills.py").is_file()
     assert (full_project / "docs" / "publishing.md").is_file()
 
+    ci = (full_project / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "mise typecheck" in ci
+    docs_workflow = (full_project / ".github" / "workflows" / "docs.yml").read_text(encoding="utf-8")
+    for path in ("'src/**'", "'scripts/**'", "'pyproject.toml'", "'uv.lock'", "'LICENSE'"):
+        assert path in docs_workflow, path
+    for relative in ("README.md", ".agents/ONBOARDING.md", ".agents/POLICIES.md"):
+        text = (full_project / relative).read_text(encoding="utf-8")
+        assert "ruff + ty + codespell" not in text, relative
+        assert "mise typecheck" in text, relative
+
 
 def test_skillsets_machinery(
     full_project: Path,

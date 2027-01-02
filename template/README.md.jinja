@@ -184,7 +184,9 @@ dependency and requires Python 3.14+. Details:
 | `mise run skillsets-verify` | sync git sources then resolve every skillset (network; release check) |
 {%- endif %}
 {%- if include_lint_tasks %}
-| `mise lint` | ruff + ty + codespell |
+| `mise lint` | ruff check --fix |
+| `mise typecheck` | static type check with ty |
+| `mise spell` | codespell |
 {%- endif %}
 {%- if include_format_tasks %}
 | `mise format` | ruff format + import sorting |
