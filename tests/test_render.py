@@ -231,9 +231,7 @@ def test_dev_skill_machinery(full_project: Path, minimal_project: Path) -> None:
     assert dev_features.startswith("enabled,category,tool,tool_value,mcp_command,mcp_name\n")
     rows = dev_features.splitlines()[1:]
     enabled_rows = [line for line in rows if line.startswith("1,")]
-    assert enabled_rows == [
-        "1,dev,pypi:skillsets-mcp,latest,uvx skillsets-mcp serve --config .config/skillsets,skillsets-mcp"
-    ]
+    assert enabled_rows == ["1,dev,pypi:skillsets-mcp,latest,,"]
     assert all(line.startswith("0,") for line in rows if line not in enabled_rows)
     assert any(line.startswith("0,codebase,") for line in rows)
     assert any(line.startswith("0,docs,") for line in rows)
@@ -254,14 +252,14 @@ def test_dev_skill_machinery(full_project: Path, minimal_project: Path) -> None:
 
     coding = (full_project / ".config/skillsets/conf.d/coding.toml").read_text(encoding="utf-8")
     assert "[skillsets.coding]" in coding
-    assert '{ path = "gh:jr2804/python-skills", kind = "skillsets" }' in coding
+    assert '{ path = "gh:jr2804/python-skills", kind = "skillsets", select = ["python"] }' in coding
     assert "gh:jr2804/pyreorder" not in coding
     assert "gh:alinaqi/claude-bootstrap" not in coding
     assert "gh:shadcn/improve" not in coding
 
     docs = (full_project / ".config/skillsets/conf.d/docs.toml").read_text(encoding="utf-8")
     assert "[skillsets.docs]" in docs
-    assert '{ path = "gh:jr2804/documentation-skills", kind = "skillsets" }' in docs
+    assert '{ path = "gh:jr2804/documentation-skills", kind = "skillsets", select = ["documentation"] }' in docs
     assert "gh:nicobailon/visual-explainer" not in docs
     assert "gh:oil-oil/beautify-github-readme" not in docs
     assert "cb:jr2804/copier-uv-plus/skills/project-docs" not in docs

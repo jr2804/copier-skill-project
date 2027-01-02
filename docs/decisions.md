@@ -348,13 +348,19 @@ rather than restructuring.
   `add-skills` task are removed; `data/dev-features.csv` only lists tools and
   MCP servers (`enabled,category,tool,tool_value,mcp_command,mcp_name`).
 - The root CSV carries an explicit `enabled` column: `skillsets-mcp`
-  (`pypi:skillsets-mcp`, served with `uvx skillsets-mcp serve --config
-  .config/skillsets`) is enabled by default; every other row, including
-  `kompend` and the general MCP rows, ships dormant (`enabled=0`). The template
-  emits that explicit value and never derives `enabled` from `feature_groups`.
+  (`pypi:skillsets-mcp`) is enabled by default to install the tool, while its
+  `mcp_command`/`mcp_name` stay blank so it registers no all-in-one server
+  (a directory with multiple skillsets requires `--skillset`; the installer
+  registers one `skillsets-<group>` server per declaration instead). Every
+  other row, including `kompend` and the general MCP rows, ships dormant
+  (`enabled=0`). The template emits that explicit value and never derives
+  `enabled` from `feature_groups`.
 - Static skillset declarations live under
   `template/.config/skillsets/conf.d/<group>.toml` (copied verbatim, filtered
-  by `include_mcp_tasks` and `feature_groups`). `SkillsetsExtension` reads
+  by `include_mcp_tasks` and `feature_groups`). Remote `kind = "skillsets"`
+  sources carry an explicit `select` (for example `select = ["documentation"]`)
+  so they import one published skillset instead of every skillset in the
+  remote repository, which would duplicate skills. `SkillsetsExtension` reads
   their `[skillsets.<name>]` names so the `feature_groups` default cannot drift
   from the files. `figures` stays opt-in (rejected from the default).
 - `mise add-mcp-servers opencode pi` accepts one or more agents and, for each

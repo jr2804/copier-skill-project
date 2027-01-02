@@ -5,7 +5,7 @@ enabled,category,tool,tool_value,mcp_command,mcp_name
 0,codebase,github:1broseidon/ketch,latest,ketch mcp serve,ketch
 0,dev,github:AlmogBaku/debug-skill,latest,,
 0,dev,github:rtk-ai/rtk,latest,,
-1,dev,pypi:skillsets-mcp,latest,uvx skillsets-mcp serve --config .config/skillsets,skillsets-mcp
+1,dev,pypi:skillsets-mcp,latest,,
 0,docs,pypi:kompend,"{ version = ""latest"", extras = [""pdf-full"", ""ocr""], uvx_args = ""-p 3.13 --index https://download.pytorch.org/whl/cu126 --index-strategy unsafe-best-match"" }",,
 0,figures,npm:@drawio/mcp,latest,mise x npm:@drawio/mcp -- drawio-mcp,drawio
 0,general,,,bun x @wonderwhy-er/desktop-commander@latest,desktop-commander

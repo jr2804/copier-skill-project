@@ -12,5 +12,5 @@ description = "Documentation skills: good-readme, mermaid-diagrams, project-docs
 sources = [
   # Read the documentation skillset declaration from the repository that owns
   # it (its skillsets.toml -> [skillsets.documentation]); nothing is copied here.
-  { path = "gh:jr2804/documentation-skills", kind = "skillsets" },
+  { path = "gh:jr2804/documentation-skills", kind = "skillsets", select = ["documentation"] },
 ]

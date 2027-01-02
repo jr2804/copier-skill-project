@@ -11,5 +11,5 @@ description = "Coding skills: python-ultimate, uv, pyreorder (from jr2804/python
 sources = [
   # Read the python skillset declaration from the repository that owns it
   # (its skillsets.toml -> [skillsets.python]); nothing is copied here.
-  { path = "gh:jr2804/python-skills", kind = "skillsets" },
+  { path = "gh:jr2804/python-skills", kind = "skillsets", select = ["python"] },
 ]
